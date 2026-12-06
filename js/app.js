@@ -1,0 +1,456 @@
+// The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
+// Everything is stored in this browser's localStorage (no account, no server).
+(function () {
+  const VERSION = 'v0.1';
+  const D = window.KANA_DATA;
+  const ROWS = window.KANA_ROWS;
+  const S = window.Scheduler;
+  const SCRIPTS = ['hiragana', 'katakana'];
+  const SCRIPT_NAME = { hiragana: 'Hiragana', katakana: 'Katakana' };
+  const LANG_NAME = { en: 'EN', nl: 'NL', me: 'Mine' };
+
+  // ---------- data ----------
+  const ITEMS = [];
+  const BY_ID = {};
+  for (const script of SCRIPTS) {
+    for (const [rowId] of ROWS) {
+      for (const [kana, romaji, alts, mns] of D[script][rowId]) {
+        const item = {
+          id: kana, kana, romaji, alts, script, row: rowId,
+          mnemonics: mns.map(m => ({ lang: m.slice(0, 2), text: m.slice(3) })),
+        };
+        ITEMS.push(item);
+        BY_ID[kana] = item;
+      }
+    }
+  }
+  const LOOKALIKE = {};
+  for (const group of window.KANA_LOOKALIKES) {
+    for (const k of group) {
+      LOOKALIKE[k] = LOOKALIKE[k] || new Set();
+      for (const other of group) if (other !== k) LOOKALIKE[k].add(other);
+    }
+  }
+  const inScript = script => ITEMS.filter(i => i.script === script);
+
+  // ---------- storage ----------
+  const KEY = 'kana-practice-v1';
+  const defaults = () => ({
+    v: 1, picks: {}, custom: {}, stats: {}, turn: 0,
+    settings: { scripts: ['hiragana'], rows: ['a'] },
+  });
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (d && d.v === 1) {
+        const base = defaults();
+        return Object.assign(base, d, { settings: Object.assign(base.settings, d.settings) });
+      }
+    } catch (e) { /* storage unavailable or broken: start fresh */ }
+    return defaults();
+  }
+  const store = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode etc. */ }
+  }
+
+  // The mnemonic the player chose for an item, or null.
+  function chosen(item) {
+    const p = store.picks[item.id];
+    if (p === 3) {
+      const t = (store.custom[item.id] || '').trim();
+      return t ? { lang: 'me', text: t } : null;
+    }
+    return p === undefined ? null : item.mnemonics[p];
+  }
+
+  // ---------- helpers ----------
+  const $ = sel => document.querySelector(sel);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const langPill = lang => `<span class="pill pill-${lang}">${LANG_NAME[lang]}</span>`;
+  const kanaLink = item => `<a class="kana-chip" href="#kana/${encodeURIComponent(item.id)}"><span class="k">${item.kana}</span>${item.romaji}</a>`;
+
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; });
+    document.querySelectorAll('[data-nav]').forEach(a => {
+      const nav = a.dataset.nav;
+      a.classList.toggle('active', (nav === 'learn' && (id === 'screen-learn' || id === 'screen-card')) ||
+        (nav === 'home' && id !== 'screen-learn' && id !== 'screen-card'));
+    });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- home: quiz setup ----------
+  function poolFromSettings() {
+    const { scripts, rows } = store.settings;
+    return ITEMS.filter(i => scripts.includes(i.script) && rows.includes(i.row)).map(i => i.id);
+  }
+
+  function renderHome() {
+    const st = store.settings;
+    const pool = poolFromSettings();
+    const unpicked = pool.filter(id => !chosen(BY_ID[id])).length;
+    const progress = SCRIPTS.map(s => {
+      const all = inScript(s);
+      const n = all.filter(chosen).length;
+      return `<a class="progress-row" href="#learn/${s}">
+        <span class="progress-label">${SCRIPT_NAME[s]}</span>
+        <span class="bar"><span style="width:${(100 * n / all.length).toFixed(1)}%"></span></span>
+        <span class="progress-num">${n} / ${all.length}</span></a>`;
+    }).join('');
+
+    const tricky = ITEMS.filter(i => store.stats[i.id] && store.stats[i.id].wrong > 0)
+      .sort((a, b) => store.stats[b.id].w - store.stats[a.id].w).slice(0, 10);
+
+    $('#screen-home').innerHTML = `
+      <div class="hero">
+        <h1>Learn kana the memorable way</h1>
+        <p>Pick a mnemonic for each character, then quiz yourself. Miss one, and you study it right there.</p>
+      </div>
+      <div class="panels">
+        <div class="panel">
+          <h2><span class="step">1</span> Learn</h2>
+          <p class="muted">Every character has three mnemonics (English or Dutch). Choose the one that sticks, or write your own.</p>
+          ${progress}
+          <a class="btn btn-secondary" href="#learn/hiragana">Open the learn section</a>
+        </div>
+        <div class="panel">
+          <h2><span class="step">2</span> Quiz</h2>
+          <div class="field-label">Scripts</div>
+          <div class="chips" id="script-chips">
+            ${SCRIPTS.map(s => `<button class="chip ${st.scripts.includes(s) ? 'on' : ''}" data-script="${s}">${SCRIPT_NAME[s]}</button>`).join('')}
+          </div>
+          <div class="field-label">Rows <button class="link-btn" id="rows-all">${st.rows.length === ROWS.length ? 'none' : 'all'}</button></div>
+          <div class="chips" id="row-chips">
+            ${ROWS.map(([id, label]) => `<button class="chip ${st.rows.includes(id) ? 'on' : ''}" data-row="${id}">${label}</button>`).join('')}
+          </div>
+          <p class="muted small" id="pool-note">${pool.length} characters in the quiz${unpicked ? ` · ${unpicked} without a chosen mnemonic (you'll see all three when you miss them)` : ''}</p>
+          <button class="btn btn-primary" id="start" ${pool.length ? '' : 'disabled'}>Start quiz</button>
+        </div>
+      </div>
+      ${tricky.length ? `<div class="panel tricky"><h2>Trickiest so far</h2><div class="chips">${tricky.map(i => {
+        const s = store.stats[i.id];
+        return `<a class="kana-chip" href="#kana/${encodeURIComponent(i.id)}" title="${s.right} right, ${s.wrong} wrong"><span class="k">${i.kana}</span>${i.romaji}<span class="miss">${s.wrong}×</span></a>`;
+      }).join('')}</div>
+        <button class="link-btn danger" id="reset-stats">Reset quiz stats</button></div>` : ''}
+    `;
+
+    $('#script-chips').onclick = e => {
+      const s = e.target.closest('[data-script]'); if (!s) return;
+      const list = st.scripts;
+      const i = list.indexOf(s.dataset.script);
+      if (i >= 0) { if (list.length > 1) list.splice(i, 1); } else list.push(s.dataset.script);
+      save(); renderHome();
+    };
+    $('#row-chips').onclick = e => {
+      const r = e.target.closest('[data-row]'); if (!r) return;
+      const i = st.rows.indexOf(r.dataset.row);
+      if (i >= 0) st.rows.splice(i, 1); else st.rows.push(r.dataset.row);
+      save(); renderHome();
+    };
+    $('#rows-all').onclick = () => {
+      st.rows = st.rows.length === ROWS.length ? [] : ROWS.map(r => r[0]);
+      save(); renderHome();
+    };
+    $('#start').onclick = () => { location.hash = '#quiz'; };
+    const reset = $('#reset-stats');
+    if (reset) reset.onclick = () => {
+      if (reset.dataset.armed) { store.stats = {}; store.turn = 0; save(); renderHome(); return; }
+      reset.dataset.armed = '1'; reset.textContent = 'Click again to reset (your mnemonics stay)';
+    };
+  }
+
+  // ---------- learn: grid ----------
+  function rowLayout(rowId, items) {
+    if (rowId === 'y') return [[items[0], null, items[1], null, items[2]]];
+    if (rowId === 'w') return [[items[0], null, null, null, items[1]], [items[2]]];
+    return [items];
+  }
+
+  function renderLearn(script) {
+    const all = inScript(script);
+    const n = all.filter(chosen).length;
+    const rows = ROWS.map(([rowId]) => rowLayout(rowId, all.filter(i => i.row === rowId))).flat();
+    $('#screen-learn').innerHTML = `
+      <div class="tabs">
+        ${SCRIPTS.map(s => `<a class="tab ${s === script ? 'on' : ''}" href="#learn/${s}">${SCRIPT_NAME[s]}</a>`).join('')}
+      </div>
+      <p class="muted center">Tap a character to choose its mnemonic. <b>${n} / ${all.length}</b> chosen.</p>
+      <div class="grid">
+        ${rows.map(r => `<div class="grid-row">${r.map(i => i ? `
+          <a class="cell ${chosen(i) ? 'picked' : ''}" href="#kana/${encodeURIComponent(i.id)}">
+            <span class="k">${i.kana}</span><span class="r">${i.romaji}</span>
+          </a>` : '<span class="cell empty"></span>').join('')}</div>`).join('')}
+      </div>`;
+  }
+
+  // ---------- learn: one character ----------
+  function renderCard(id) {
+    const item = BY_ID[id];
+    if (!item) { location.hash = '#learn/hiragana'; return; }
+    const list = inScript(item.script);
+    const idx = list.indexOf(item);
+    const prev = list[(idx - 1 + list.length) % list.length];
+    const next = list[(idx + 1) % list.length];
+    const pick = store.picks[item.id];
+    const looks = [...(LOOKALIKE[item.id] || [])].map(k => BY_ID[k]);
+
+    $('#screen-card').innerHTML = `
+      <div class="card-top">
+        <a href="#learn/${item.script}">← All ${SCRIPT_NAME[item.script].toLowerCase()}</a>
+        <span class="muted">${idx + 1} / ${list.length}</span>
+      </div>
+      <div class="card-hero">
+        <a class="arrow" href="#kana/${encodeURIComponent(prev.id)}" aria-label="Previous">‹</a>
+        <div><div class="big-kana">${item.kana}</div><div class="big-romaji">${item.romaji}</div></div>
+        <a class="arrow" href="#kana/${encodeURIComponent(next.id)}" aria-label="Next">›</a>
+      </div>
+      <p class="muted center small">Pick the one that sticks best for you. Keys: 1–3 to pick, ← → to move.</p>
+      <div class="mnemonics">
+        ${item.mnemonics.map((m, i) => `
+          <button class="mn ${pick === i ? 'picked' : ''}" data-pick="${i}">
+            ${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span>
+          </button>`).join('')}
+        <label class="mn mn-custom ${pick === 3 ? 'picked' : ''}">
+          ${langPill('me')}
+          <textarea id="custom" rows="2" placeholder="Or write your own…">${esc(store.custom[item.id] || '')}</textarea>
+          <span class="check">✓</span>
+        </label>
+      </div>
+      ${looks.length ? `<div class="lookalikes"><span class="muted">Easy to mix up with:</span> ${looks.map(kanaLink).join('')}</div>` : ''}
+    `;
+    $('#screen-card').querySelectorAll('[data-pick]').forEach(b => {
+      b.onclick = () => { setPick(item, Number(b.dataset.pick)); };
+    });
+    const ta = $('#custom');
+    ta.oninput = () => {
+      store.custom[item.id] = ta.value;
+      if (ta.value.trim()) store.picks[item.id] = 3;
+      else if (store.picks[item.id] === 3) delete store.picks[item.id];
+      save();
+      $('#screen-card').querySelectorAll('.mn').forEach(el => el.classList.remove('picked'));
+      if (store.picks[item.id] === 3) ta.closest('.mn').classList.add('picked');
+    };
+  }
+
+  function setPick(item, i) {
+    store.picks[item.id] = i;
+    save();
+    $('#screen-card').querySelectorAll('.mn').forEach(el => {
+      el.classList.toggle('picked', el.dataset.pick === String(i));
+    });
+  }
+
+  // ---------- quiz ----------
+  let quiz = null;
+  const RIGHT_PAUSE = 650;   // ms the green "correct" stays before the next card
+  const STUDY_LOCK = 1200;   // ms before "Got it" can be pressed, so a stray Enter can't skip studying
+
+  function startQuiz() {
+    const pool = poolFromSettings();
+    if (!pool.length) { location.hash = '#'; return; }
+    quiz = { pool, recent: [], current: null, phase: 'ask', answered: 0, correct: 0, streak: 0, best: 0, missed: {}, timer: null };
+    $('#screen-quiz').innerHTML = `
+      <div class="quiz-top">
+        <button class="btn btn-ghost" id="q-stop">■ Stop</button>
+        <div class="score"><span id="q-score">0 / 0</span><span id="q-streak" class="streak"></span></div>
+      </div>
+      <div class="quiz-card" id="q-card">
+        <div class="q-kana" id="q-kana"></div>
+        <div class="q-reveal" id="q-reveal"></div>
+      </div>
+      <form id="q-form" class="q-form" autocomplete="off">
+        <input id="q-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+               placeholder="Type the reading…" aria-label="Reading in romaji">
+        <button class="btn btn-primary" type="submit">Check</button>
+      </form>
+      <p class="muted small center" id="q-hint">Press Enter with an empty box if you don't know.</p>
+      <div id="q-study" class="study" hidden></div>
+    `;
+    $('#q-stop').onclick = stopQuiz;
+    $('#q-form').onsubmit = e => { e.preventDefault(); answer($('#q-input').value); };
+    nextCard();
+  }
+
+  function nextCard() {
+    clearTimeout(quiz.timer);
+    const rng = Math.random;
+    const id = S.pick(quiz.pool, store.stats, store.turn, quiz.recent, rng);
+    quiz.current = id;
+    quiz.recent.push(id);
+    if (quiz.recent.length > 5) quiz.recent.shift();
+    quiz.phase = 'ask';
+    $('#q-card').className = 'quiz-card';
+    $('#q-kana').textContent = BY_ID[id].kana;
+    $('#q-reveal').textContent = '';
+    $('#q-study').hidden = true;
+    $('#q-form').hidden = false;
+    $('#q-hint').hidden = false;
+    const input = $('#q-input');
+    input.value = '';
+    input.readOnly = false;
+    input.focus();
+  }
+
+  function answer(typed) {
+    if (quiz.phase !== 'ask') return;
+    const item = BY_ID[quiz.current];
+    const ok = S.isCorrect(item, typed);
+    store.stats[item.id] = S.record(store.stats[item.id], ok, store.turn, quiz.pool.length, Math.random);
+    store.turn += 1;
+    save();
+    quiz.answered += 1;
+    $('#q-reveal').textContent = item.romaji;
+    if (ok) {
+      quiz.correct += 1;
+      quiz.streak += 1;
+      quiz.best = Math.max(quiz.best, quiz.streak);
+      quiz.phase = 'right';
+      $('#q-card').className = 'quiz-card right';
+      updateScore();
+      quiz.timer = setTimeout(nextCard, RIGHT_PAUSE);
+    } else {
+      quiz.streak = 0;
+      quiz.missed[item.id] = (quiz.missed[item.id] || 0) + 1;
+      quiz.phase = 'wrong';
+      $('#q-card').className = 'quiz-card wrong';
+      updateScore();
+      showStudy(item, typed);
+    }
+  }
+
+  function updateScore() {
+    $('#q-score').textContent = `${quiz.correct} / ${quiz.answered}`;
+    $('#q-streak').textContent = quiz.streak >= 3 ? `🔥 ${quiz.streak}` : '';
+  }
+
+  // After a wrong answer: show the mnemonic and wait for "Got it".
+  function showStudy(item, typed) {
+    const t = S.normalise(typed);
+    // Did they type the reading of another kana (in the same script)? Then show that one too.
+    const mixed = t ? ITEMS.find(i => i.script === item.script && i !== item && S.isCorrect(i, t)) : null;
+    const mine = chosen(item);
+
+    const mnBlock = mine
+      ? `<div class="study-mn">${langPill(mine.lang)}<span>${esc(mine.text)}</span></div>`
+      : `<p class="muted small">You haven't chosen a mnemonic for this one yet. Tap the one you like:</p>
+         ${pickList(item)}`;
+
+    const other = mixed ? (() => {
+      const m = chosen(mixed) || mixed.mnemonics[0];
+      return `<div class="confuse">
+        <div class="confuse-side"><span class="k">${item.kana}</span><b>${item.romaji}</b><span class="muted small">this one</span></div>
+        <div class="confuse-side other"><span class="k">${mixed.kana}</span><b>${mixed.romaji}</b><span class="muted small">what you typed</span>
+          <span class="small">${esc(m.text)}</span></div>
+      </div>`;
+    })() : '';
+
+    $('#q-study').innerHTML = `
+      <div class="study-head">It's <b>${item.romaji}</b>${t ? `, not “${esc(typed.trim())}”` : ''}.</div>
+      ${mnBlock}
+      ${other}
+      ${mine ? `<details class="other-mn"><summary>Pick a different mnemonic</summary>${pickList(item)}</details>` : ''}
+      <button class="btn btn-primary" id="q-ok" disabled>Got it →</button>
+    `;
+    $('#q-study').hidden = false;
+    $('#q-form').hidden = true;
+    $('#q-hint').hidden = true;
+    $('#q-study').querySelectorAll('[data-qpick]').forEach(b => {
+      b.onclick = () => {
+        store.picks[item.id] = Number(b.dataset.qpick);
+        save();
+        showStudy(item, typed);
+        enableOk(0);
+      };
+    });
+    enableOk(STUDY_LOCK);
+  }
+
+  function enableOk(delay) {
+    const ok = $('#q-ok');
+    ok.onclick = nextCard;
+    clearTimeout(quiz.timer);
+    quiz.timer = setTimeout(() => { ok.disabled = false; ok.focus(); }, delay);
+  }
+
+  function pickList(item) {
+    const pick = store.picks[item.id];
+    return `<div class="mnemonics compact">${item.mnemonics.map((m, i) => `
+      <button class="mn ${pick === i ? 'picked' : ''}" data-qpick="${i}">${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span></button>`).join('')}
+    </div>`;
+  }
+
+  function stopQuiz() {
+    if (quiz) clearTimeout(quiz.timer);
+    location.hash = '#summary';
+  }
+
+  function renderSummary() {
+    if (!quiz || quiz.answered === 0) { location.hash = '#'; return; }
+    const missed = Object.entries(quiz.missed).sort((a, b) => b[1] - a[1]);
+    const pct = Math.round(100 * quiz.correct / quiz.answered);
+    $('#screen-summary').innerHTML = `
+      <div class="panel summary">
+        <h2>Nice session!</h2>
+        <div class="stats">
+          <div><b>${quiz.answered}</b><span>answered</span></div>
+          <div><b>${pct}%</b><span>right</span></div>
+          <div><b>${quiz.best}</b><span>best streak</span></div>
+        </div>
+        ${missed.length ? `<h3>Missed this time</h3><div class="chips">${missed.map(([id, n]) =>
+          `<a class="kana-chip" href="#kana/${encodeURIComponent(id)}"><span class="k">${BY_ID[id].kana}</span>${BY_ID[id].romaji}<span class="miss">${n}×</span></a>`).join('')}</div>
+          <p class="muted small">These will keep coming up more often next time.</p>` : '<p>No misses at all. 🎉</p>'}
+        <div class="row-btns">
+          <a class="btn btn-primary" href="#quiz">Again</a>
+          <a class="btn btn-secondary" href="#">Home</a>
+        </div>
+      </div>`;
+    quiz = null;
+  }
+
+  // ---------- keyboard ----------
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'TEXTAREA') return;
+    const screen = document.querySelector('.screen:not([hidden])');
+    if (screen && screen.id === 'screen-card') {
+      const id = decodeURIComponent(location.hash.slice(6));
+      const item = BY_ID[id];
+      if (!item) return;
+      if (['1', '2', '3'].includes(e.key)) setPick(item, Number(e.key) - 1);
+      const list = inScript(item.script);
+      const idx = list.indexOf(item);
+      if (e.key === 'ArrowRight') location.hash = '#kana/' + encodeURIComponent(list[(idx + 1) % list.length].id);
+      if (e.key === 'ArrowLeft') location.hash = '#kana/' + encodeURIComponent(list[(idx - 1 + list.length) % list.length].id);
+    }
+  });
+
+  // ---------- routing (the part after # in the address) ----------
+  function route() {
+    const h = location.hash;
+    if (h !== '#quiz' && h !== '#summary' && quiz) { clearTimeout(quiz.timer); quiz = null; }
+    if (h.startsWith('#learn/')) {
+      const s = h.slice(7);
+      renderLearn(SCRIPTS.includes(s) ? s : 'hiragana');
+      show('screen-learn');
+    } else if (h.startsWith('#kana/')) {
+      renderCard(decodeURIComponent(h.slice(6)));
+      show('screen-card');
+    } else if (h === '#quiz') {
+      startQuiz();
+      show('screen-quiz');
+      $('#q-input') && $('#q-input').focus();
+    } else if (h === '#summary') {
+      renderSummary();
+      show('screen-summary');
+    } else {
+      renderHome();
+      show('screen-home');
+    }
+  }
+  window.addEventListener('hashchange', route);
+  $('#version').textContent = `Kana Practice ${VERSION}`;
+  route();
+
+  // For tests.
+  window.__kana = { ITEMS, BY_ID, store, get quiz() { return quiz; } };
+})();

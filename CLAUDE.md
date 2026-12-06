@@ -1,0 +1,54 @@
+# Kana Practice — Project Context
+
+Notes for Claude (or any AI assistant). The player brings the ideas, the assistant does the coding. Explain IT things in basic terms. Be a sparring partner: critical where it helps, never disagreeing just for the sake of it. Warm tone, humour welcome.
+
+Last updated: 2026-12-06 (v0.1)
+
+## Purpose
+
+Learn Japanese hiragana and katakana with **mnemonics first**, not brute-force drilling. The player has a cognitive-psychology background; design choices should hold up against what's known about memory (retrieval practice, elaborative encoding, spacing). Most kana apps just drill; this one makes the mnemonic the centre.
+
+Language learning in general is the long-term idea (the repo is `language_practice`), kana is the first module.
+
+## What the player asked for (v0.1)
+
+- **Learn section**: every character has **three** mnemonics, in English or Dutch. The player picks the one that works best; the pick is saved. (Added by Claude, player hasn't objected: a fourth "write your own" option. Self-made mnemonics tend to stick best.)
+- **Quiz**: show a kana, the player answers.
+  - Right → show it's right and **move on automatically**.
+  - Wrong → **don't** move on. Show the chosen mnemonic so they can study it; continue only when they press OK ("Got it").
+  - Goes on **indefinitely** until the player stops.
+  - Characters answered wrong appear **more often**.
+- Branches: `main` and `preview` (see Workflow).
+
+## How it works
+
+Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. Plain `<script>` files (not ES modules) so it also works when `index.html` is opened straight from disk.
+
+- `js/kana-data.js` — all 92 kana: `[kana, romaji, [other accepted spellings], [3 mnemonics]]`, grouped by script and row; `KANA_ROWS`; `KANA_LOOKALIKES` (groups that are easy to confuse).
+  - Mnemonics start with `en:` or `nl:`. Shape first, then the sound, ending in `→ romaji`. Where kana look alike, at least one mnemonic says how to tell them apart (シ/ツ, ソ/ン, ぬ/め, る/ろ, は/ほ…).
+  - Accepted alternatives: shi/si, chi/ti, tsu/tu, fu/hu, wo/o, n/nn.
+- `js/scheduler.js` — pure logic (Node-loadable): weights, retries, answer checking.
+  - Weight starts at 1; never-asked kana count as 3 so new ones show up early.
+  - Wrong → weight doubles (at least 4, max 16) and the kana is **scheduled to come back after 3-5 other cards** (a retry while the mnemonic is still fresh, but not instantly: that would just test short-term memory).
+  - Right → weight × 0.6 (min 1).
+  - Never the same kana twice in a row; the two most recent are avoided when possible.
+  - Stats are kept across sessions, so a kana that was hard yesterday still comes up often today.
+- `js/app.js` — screens, routing via the part after `#` (`#learn/hiragana`, `#kana/あ`, `#quiz`, `#summary`), localStorage (`kana-practice-v1`: picks, custom mnemonics, stats, settings).
+  - Quiz answers are **typed** (romaji), not multiple choice: recall is a much stronger memory test than recognition. Empty Enter = "I don't know".
+  - Correct: green, 650 ms, next card.
+  - Wrong: red, the chosen mnemonic (or all three to pick from, if none chosen yet). If the typed answer is the reading of another kana in the same script, both are shown side by side with that kana's mnemonic. "Got it" is locked for 1.2 s so a stray Enter can't skip studying. You can switch mnemonics from there.
+  - Quiz setup on the home screen: scripts (hiragana/katakana/both) and rows. Default: hiragana vowels only. Starting small is deliberate.
+  - Home shows "Trickiest so far" (kana with misses, by weight) and a two-click "Reset quiz stats" (mnemonic picks stay).
+- Font: Klee One (Google Fonts), a handwriting-style font, so kana look like the textbook shapes the mnemonics describe. Falls back to system Japanese fonts offline.
+
+## Workflow
+
+- Work on `preview`; the player tests at `/preview/`. When happy, merge to `main`.
+- `.github/workflows/test.yml` runs `tests/logic.js` on push. `deploy.yml` runs after tests pass and publishes **both** branches as one Pages site: main at the root, preview under `/preview/`. Pages source must be set to "GitHub Actions" in the repo settings.
+- Before pushing: `node tests/logic.js` and `node tests/smoke.js [SCREENSHOT_DIR]` (Playwright). Look at the screenshots yourself.
+- Bump `VERSION` in `js/app.js` for each change the player will see.
+
+## Ideas not built yet (don't build unasked)
+
+- Dakuten/handakuten (が, ぱ…) and combos (きゃ…): could be taught as rules on top of the base kana rather than 3 mnemonics each.
+- Reverse direction (romaji → pick the kana), audio pronunciation, export/import of progress between devices.

@@ -1,0 +1,80 @@
+# Publishes BOTH branches as one GitHub Pages site:
+#   main    → https://gymmomaker.github.io/language_practice/
+#   preview → https://gymmomaker.github.io/language_practice/preview/
+#
+# It runs after the "Test" workflow passes on either branch. Because it's started by
+# workflow_run, it always runs from main's settings, so the github-pages environment's
+# "main only" rule never blocks a preview deploy.
+name: Deploy to GitHub Pages
+
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main, preview]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: src-main
+
+      - name: Check out preview
+        id: preview
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: preview
+          path: src-preview
+
+      - name: Put the site together
+        run: |
+          copy_app() { mkdir -p "$2"; cp -r "$1"/index.html "$1"/style.css "$1"/js "$2"/; }
+          copy_app src-main _site
+          if [ -d src-preview/js ]; then copy_app src-preview _site/preview; fi
+          touch _site/.nojekyll
+          find _site -type f | sort
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      # GitHub sometimes can't see the upload straight away (actions/deploy-pages issue 451),
+      # so wait and retry once.
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait before retrying
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+
+      - name: Deploy (retry)
+        id: retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v4

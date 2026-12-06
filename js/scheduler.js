@@ -1,0 +1,97 @@
+// Picks which kana comes next in the quiz, and keeps per-kana stats.
+// Pure logic, no page access, so tests can load it in Node (see tests/logic.js).
+//
+// Idea in plain words:
+// - Every kana has a weight. Higher weight = picked more often.
+// - A wrong answer doubles the weight (at least 4) AND schedules a "retry" a few cards later,
+//   so you test yourself again while the mnemonic is still fresh but not instantly.
+// - A right answer shrinks the weight back toward 1.
+// - The same kana never comes twice in a row (when there's a choice).
+// - Kana you've never been asked get a bit of extra weight, so new ones show up early.
+(function (root) {
+  const MIN_W = 1;
+  const MAX_W = 16;
+  const WRONG_MIN_W = 4;
+  const UNSEEN_W = 3;
+  const RIGHT_FACTOR = 0.6;
+
+  function newStat() {
+    return { w: MIN_W, seen: 0, right: 0, wrong: 0, streak: 0, due: null, last: null };
+  }
+
+  // Record an answer. `turn` is a counter that goes up by one per question (kept across sessions).
+  function record(stat, correct, turn, poolSize, rng) {
+    const s = stat || newStat();
+    s.seen += 1;
+    s.last = turn;
+    if (correct) {
+      s.right += 1;
+      s.streak += 1;
+      s.w = Math.max(MIN_W, s.w * RIGHT_FACTOR);
+      s.due = null;
+    } else {
+      s.wrong += 1;
+      s.streak = 0;
+      s.w = Math.min(MAX_W, Math.max(WRONG_MIN_W, s.w * 2));
+      // Come back after 3-5 other cards (fewer if the pool is tiny).
+      const gap = 3 + Math.floor(rng() * 3);
+      s.due = turn + Math.max(1, Math.min(gap, poolSize - 1));
+    }
+    return s;
+  }
+
+  function weightOf(stat) {
+    return stat ? stat.w : UNSEEN_W;
+  }
+
+  // pool: array of ids. stats: { id: stat }. recent: ids shown most recently (newest last).
+  function pick(pool, stats, turn, recent, rng) {
+    if (pool.length === 0) return null;
+    if (pool.length === 1) return pool[0];
+    const avoid = new Set(recent.slice(-Math.min(2, pool.length - 1)));
+    const options = pool.filter(id => !avoid.has(id));
+
+    // A retry that's due wins (the one that has waited longest).
+    let dueId = null;
+    for (const id of options) {
+      const s = stats[id];
+      if (s && s.due !== null && s.due <= turn && (dueId === null || s.due < stats[dueId].due)) dueId = id;
+    }
+    if (dueId !== null) return dueId;
+
+    let total = 0;
+    for (const id of options) total += weightOf(stats[id]);
+    let r = rng() * total;
+    for (const id of options) {
+      r -= weightOf(stats[id]);
+      if (r < 0) return id;
+    }
+    return options[options.length - 1];
+  }
+
+  // Is the typed answer right? Case and spaces don't matter.
+  function normalise(text) {
+    return String(text || '').toLowerCase().replace(/\s+/g, '');
+  }
+  function isCorrect(item, typed) {
+    const t = normalise(typed);
+    return t !== '' && [item.romaji, ...item.alts].includes(t);
+  }
+
+  // Small seeded random generator for tests (mulberry32).
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const api = { newStat, record, pick, isCorrect, normalise, seeded, weightOf,
+    MIN_W, MAX_W, UNSEEN_W };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Scheduler = api;
+})(typeof window !== 'undefined' ? window : globalThis);
