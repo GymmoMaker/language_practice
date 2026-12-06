@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.3';
+  const VERSION = 'v0.4';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -105,6 +105,10 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // Language label: only shown for your own mnemonics and any non-Dutch ones (Dutch is the default).
   const langPill = lang => lang === 'nl' ? '' : `<span class="pill pill-${lang}">${LANG_NAME[lang]}</span>`;
+  const pic = (item, i, cls = '') => {
+    const svg = window.illustrationSVG ? window.illustrationSVG(item.id, i) : '';
+    return svg ? `<span class="pic ${cls}">${svg}</span>` : '';
+  };
   const kanaLink = item => `<a class="kana-chip" href="#kana/${encodeURIComponent(item.id)}"><span class="k">${item.kana}</span>${item.romaji}</a>`;
 
   function show(id) {
@@ -308,7 +312,7 @@
       <div class="mnemonics">
         ${item.mnemonics.map((m, i) => `
           <button class="mn ${pick === i ? 'picked' : ''}" data-pick="${i}">
-            ${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span>
+            ${pic(item, i)}${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span>
           </button>`).join('')}
         <label class="mn mn-custom ${pick === 3 ? 'picked' : ''}">
           ${langPill('me')}
@@ -431,7 +435,7 @@
     const mine = chosen(item);
 
     const mnBlock = mine
-      ? `<div class="study-mn">${langPill(mine.lang)}<span>${esc(mine.text)}</span></div>`
+      ? `<div class="study-mn">${store.picks[item.id] !== 3 ? pic(item, store.picks[item.id], 'big') : ''}${langPill(mine.lang)}<span>${esc(mine.text)}</span></div>`
       : `<p class="muted small">You haven't chosen a mnemonic for this one yet. Tap the one you like:</p>
          ${pickList(item)}`;
 
@@ -475,7 +479,7 @@
   function pickList(item) {
     const pick = store.picks[item.id];
     return `<div class="mnemonics compact">${item.mnemonics.map((m, i) => `
-      <button class="mn ${pick === i ? 'picked' : ''}" data-qpick="${i}">${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span></button>`).join('')}
+      <button class="mn ${pick === i ? 'picked' : ''}" data-qpick="${i}">${pic(item, i)}${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span></button>`).join('')}
     </div>`;
   }
 

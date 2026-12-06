@@ -100,6 +100,20 @@ test('weights stay within bounds', () => {
   for (let i = 0; i < 40; i++) s = S.record(s, true, i, 10, rng);
   assert.strictEqual(s.w, S.MIN_W);
 });
+test('every picture belongs to an existing kana and mnemonic', () => {
+  global.window.KANA_GLYPHS = {};
+  require('../js/kana-glyphs.js');
+  require('../js/illustrations.js');
+  const ill = global.window.KANA_ILLUSTRATIONS;
+  for (const key of Object.keys(ill)) {
+    const kana = key.slice(0, -1), i = Number(key.slice(-1));
+    const it = items.find(x => x.kana === kana);
+    assert.ok(it && i >= 0 && i < 3, key);
+    assert.ok(global.window.KANA_GLYPHS[kana], 'outline for ' + kana);
+  }
+  console.log(`      ${Object.keys(ill).length} pictures so far`);
+});
+
 // ---- backup file ----
 const B = require('../js/backup.js');
 const appItems = items.map(i => ({ id: i.kana, kana: i.kana, romaji: i.romaji, script: i.script, row: i.row,
