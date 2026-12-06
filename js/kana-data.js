@@ -1,531 +1,527 @@
-// All kana with their readings and three mnemonics each.
+// All kana with their readings and three Dutch mnemonics each.
 // A plain .js file (not .json) so the app also works when index.html is opened straight from disk.
 //
 // Format per character:  [kana, romaji, [other accepted spellings], [three mnemonics]]
-// Each mnemonic starts with "en:" (English) or "nl:" (Dutch).
+// Each mnemonic starts with "nl:" (Dutch) or "en:" (English). Since v0.3 all are Dutch: the player's
+// first language, and they kept picking the Dutch option anyway.
 // Good mnemonics: describe the SHAPE first, then land on the SOUND (→ romaji).
+// Mind Dutch spelling vs Japanese sounds: u = "oe", i = "ie", chi = "tsji", shi = "sji", y = "j".
 // Where two kana look alike, at least one mnemonic should say how to tell them apart.
+// Editing or reordering mnemonics is safe: saved picks are matched by their text (see CLAUDE.md).
 
 window.KANA_ROWS = [
   // id, label shown on the row chip
-  ['a', 'a i u e o'], ['k', 'ka'], ['s', 'sa'], ['t', 'ta'], ['n', 'na'],
-  ['h', 'ha'], ['m', 'ma'], ['y', 'ya'], ['r', 'ra'], ['w', 'wa · wo · n'],
+  ["a", "a i u e o"], ["k", "ka"], ["s", "sa"], ["t", "ta"], ["n", "na"], ["h", "ha"], ["m", "ma"], ["y", "ya"], ["r", "ra"], ["w", "wa · wo · n"],
 ];
 
 window.KANA_DATA = {
   hiragana: {
     a: [
-      ['あ', 'a', [], [
-        'en:The big loop at the bottom is an apple; the cross on top is its stalk and leaf. Apple → a.',
-        'en:Someone tumbles over the cross and into the loop of a rollercoaster, screaming "AAAH!" → a.',
-        'nl:Een kruis met een grote krul eronder: iemand die "Aaah!" gilt terwijl hij in de achtbaan de looping in schiet → a.',
+      ["あ", "a", [], [
+        "nl:Een kruis met een grote krul eronder: iemand die \"Aaah!\" gilt terwijl hij in de achtbaan de looping in schiet → a.",
+        "nl:De grote lus onderaan is een appel, het kruis erboven het steeltje met een blaadje. Appel → a.",
+        "nl:Lijkt op お (o), maar zonder het losse stipje rechts: bij あ is niets weggevlogen. Aah, alles nog heel. → a.",
       ]],
-      ['い', 'i', [], [
-        'en:Two eels swimming side by side. Eels → i (say "ee").',
-        'en:It\'s the letters "ii" written lazily, without the dots. → i.',
-        'nl:Twee rietjes in je drankje: r-IE-tjes → i.',
+      ["い", "i", [], [
+        "nl:Twee rietjes in je drankje: r-IE-tjes → i.",
+        "nl:Twee piepkleine i'tjes zonder puntje naast elkaar: 'ie-ie' piept een muisje. → i.",
+        "nl:Twee benen van iemand die op zijn tenen staat en 'Iiiek!' gilt omdat er een muis langs rent. → i.",
       ]],
-      ['う', 'u', [], [
-        'en:Someone doubled over, clutching their stomach, with a little dash of hat on top: "Oooh, ugh." → u.',
-        'en:A "U" lying on its side, with a dash above it like an accent. → u.',
-        'nl:Een oor met een vlieg (het streepje) erboven: "Oe, ga weg!" → u (klinkt als "oe").',
+      ["う", "u", [], [
+        "nl:Een oor met een vlieg (het streepje) erboven: \"Oe, ga weg!\" → u (klinkt als \"oe\").",
+        "nl:Iemand die dubbelgevouwen over zijn buik wrijft, met een hoedje (het streepje) op: 'Oeh, buikpijn.' → u (klinkt als 'oe').",
+        "nl:Een liggende U met een accentje erboven: de U van 'oe'. → u.",
       ]],
-      ['え', 'e', [], [
-        'en:An exotic bird: the dash is its crest, the zigzag its body strutting off to the right. "Eh?" it squawks. → e.',
-        'en:An energetic dancer with a hat, kicking one leg out to the side. → e.',
-        'nl:Een eend met een kuifje (streepje) die met een zwaai wegwaggelt: "Eh!" kwaakt hij. → e.',
+      ["え", "e", [], [
+        "nl:Een eend met een kuifje (streepje) die met een zwaai wegwaggelt: \"Eh!\" kwaakt hij. → e.",
+        "nl:Een ballerina met een kroontje (het streepje) die met één been een sierlijke zwaai maakt: 'Eh voilà!' → e.",
+        "nl:Een ezel met één oor omhoog (het streepje) die zigzaggend wegdraaft: 'Eeh-aah!' → e.",
       ]],
-      ['お', 'o', [], [
-        'en:A golfer (the cross is the club) swings, the ball (the dot) flies off: "Ohhh!" → o.',
-        'en:Like あ (a), but with an extra dot flying away on the right: you dropped something — "Oh!" → o.',
-        'nl:Een golfer slaat de bal (de stip) en roept "Oooh!" als die wegvliegt. → o.',
+      ["お", "o", [], [
+        "nl:Een golfer slaat de bal (de stip) en roept \"Oooh!\" als die wegvliegt. → o.",
+        "nl:Lijkt op あ (a), maar met een extra stipje dat rechts wegvliegt: je laat iets vallen, 'Oh!' → o.",
+        "nl:Een olifant: het kruis is zijn slurf, de lus zijn dikke buik, en de stip een vlieg die wegvliegt. Olifant → o.",
       ]],
     ],
     k: [
-      ['か', 'ka', [], [
-        'en:A karate chop: the bent stroke is the arm, the dash on the right is the board flying away. "KA!" → ka.',
-        'en:A crow on a branch cawing: the dash is the "caw!" → ka.',
-        'nl:Een kapstok met een haak eraan, en een losse haak die ernaast valt: KApstok → ka.',
+      ["か", "ka", [], [
+        "nl:Een kapstok met een haak eraan, en een losse haak die ernaast valt: KApstok → ka.",
+        "nl:Een karateklap: de gebogen streep is de arm, het streepje rechts de plank die wegvliegt. 'KA!' → ka.",
+        "nl:Een kraai op een tak die 'Kaa!' krast; het losse streepje is het geluid. → ka.",
       ]],
-      ['き', 'ki', [], [
-        'en:A key: two teeth (the bars) on a shaft, with the round grip at the bottom. Key → ki.',
-        'en:A kite with two crossbars, its tail curling underneath. → ki.',
-        'nl:Een kiwi-plantje: twee takjes aan een steel en een rond kiwi-bolletje onderaan. KIwi → ki.',
+      ["き", "ki", [], [
+        "nl:Een kiwi-plantje: twee takjes aan een steel en een rond kiwi-bolletje onderaan. KIwi → ki.",
+        "nl:Een kievit op een hek met twee latten, zijn staart krult onderaan om. KIEvit → ki.",
+        "nl:Vergelijk met さ (sa): き heeft één dwarsstreep méér. Extra streep = extra KIES. → ki.",
       ]],
-      ['く', 'ku', [], [
-        'en:A cuckoo\'s open beak: "<" — "Coo-coo!" → ku.',
-        'en:A Pac-Man mouth eating to the right, cooing happily. → ku.',
-        'nl:Een koekoek met zijn snavel wijd open: koe-koek → ku (klinkt als "koe").',
+      ["く", "ku", [], [
+        "nl:Een koekoek met zijn snavel wijd open: koe-koek → ku (klinkt als \"koe\").",
+        "nl:Een koeienhoorn die naar links wijst. KOE → ku.",
+        "nl:Een Pac-Man-mond die naar rechts hapt en tevreden 'koe-koe' koert. → ku (klinkt als 'koe').",
       ]],
-      ['け', 'ke', [], [
-        'en:A keg on a stand: the left line is a post, the right part is the tap with a long spout. Keg → ke.',
-        'en:Like は (ha) without the loop: the keg is empty, nothing left to laugh about. → ke.',
-        'nl:Een kerel die tegen een paal leunt naast een kapstok: KErel → ke.',
+      ["け", "ke", [], [
+        "nl:Een kerel die tegen een paal leunt naast een kapstok: KErel → ke.",
+        "nl:Een kegelbaan: links een paal, rechts een kegel met een lange schaduw. KEgel → ke.",
+        "nl:Een tuinhek (links) met een kettinkje en een hangslot rechts. KEtting → ke.",
       ]],
-      ['こ', 'ko', [], [
-        'en:Two coins lying on top of each other. Coins → ko.',
-        'en:Two coins; in katakana コ they\'re joined at the side into a corner. → ko.',
-        'nl:Twee kolibries op een elektriciteitsdraad: KOlibrie → ko.',
+      ["こ", "ko", [], [
+        "nl:Twee kolibries op een elektriciteitsdraad: KOlibrie → ko.",
+        "nl:Twee potloodkokers die boven elkaar liggen. KOker → ko.",
+        "nl:Twee kooltjes op de barbecue, een beetje scheef. KOlen → ko.",
       ]],
     ],
     s: [
-      ['さ', 'sa', [], [
-        'en:A samurai sword stuck in a rock: the cross is the hilt, the curve below is the rock. SAmurai → sa.',
-        'en:Like き (ki) with one bar sawn off: someone SAwed a tooth off the key. → sa.',
-        'nl:Een salamander die over een stok klimt en zijn staart krult: SAlamander → sa.',
+      ["さ", "sa", [], [
+        "nl:Een salamander die over een stok klimt en zijn staart krult: SAlamander → sa.",
+        "nl:Een samoeraizwaard dat in een rots steekt: het kruis is het gevest, de boog eronder de rots. SAmoerai → sa.",
+        "nl:Lijkt op き (ki), maar er is één dwarsstreep afgezaagd. ZAAG → sa.",
       ]],
-      ['し', 'shi', ['si'], [
-        'en:A fishing hook: SHE caught a fish with it. → shi.',
-        'en:A long hair hanging down and curling up at the end: SHEep\'s wool caught on a fence. → shi.',
-        'nl:Een sjieke wandelstok, ondersteboven gehouden: SJIEk → shi.',
+      ["し", "shi", ["si"], [
+        "nl:Een sjieke wandelstok, ondersteboven gehouden: SJIEk → shi.",
+        "nl:Een vishaak: 'Sjiek, beet!' Een J achterstevoren die onderaan omhoog krult. → shi.",
+        "nl:Een skischans: zoef naar beneden en aan het eind weer omhoog. 'Sjieee!' → shi.",
       ]],
-      ['す', 'su', [], [
-        'en:A swing: the bar at the top, the rope with a knot in it hanging down. SWing → su.',
-        'en:Someone slurping SOUP through a straw with a loop in it. → su.',
-        'nl:Een soepstengel met een knoopje erin: SOEp → su (klinkt als "soe").',
+      ["す", "su", [], [
+        "nl:Een soepstengel met een knoopje erin: SOEp → su (klinkt als \"soe\").",
+        "nl:Een schommel: bovenaan de stang, het touw met een knoop erin hangt naar beneden. 'Soeeef!' → su.",
+        "nl:Iemand slurpt soep door een rietje met een lus erin. SOEp → su.",
       ]],
-      ['せ', 'se', [], [
-        'en:Open wide and SAY "ahh": the long line is your lip, the two fangs hang down, one curls into a smile. → se.',
-        'en:A Segway lying on its side: handlebar sticking up, the base curving along the floor. → se.',
-        'nl:Een servet dat over een tafelpoot hangt en onderaan omkrult: SErvet → se.',
+      ["せ", "se", [], [
+        "nl:Een servet dat over een tafelpoot hangt en onderaan omkrult: SErvet → se.",
+        "nl:Een segway op zijn kant: het stuur steekt omhoog, de plank krult over de vloer. SEgway → se.",
+        "nl:Een serveerwagentje: een plank met twee poten, waarvan één onderaan doorrolt. SErveren → se.",
       ]],
-      ['そ', 'so', [], [
-        'en:A zigzag of thread being SEWN: the needle goes up, across, down and around. → so.',
-        'en:A lightning bolt with a curly tail — "So that\'s what struck me!" → so.',
-        'nl:Een bliksemschicht met een krul eronder: "Zo, die was raak!" → so.',
+      ["そ", "so", [], [
+        "nl:Een bliksemschicht met een krul eronder: \"Zo, die was raak!\" → so.",
+        "nl:Een soldaat die zigzaggend wegrent en onderaan uitglijdt. SOldaat → so.",
+        "nl:Een sok aan de waslijn die zigzaggend wappert en onderaan omkrult. SOk → so.",
       ]],
     ],
     t: [
-      ['た', 'ta', [], [
-        'en:It looks like the letters "t" and "a" squashed together: the cross is a t, the two strokes on the right an "a". → ta.',
-        'en:A taco stand: the cross is the sign, the two strokes beside it are tacos stacked on a plate. → ta.',
-        'nl:Een kruis en twee taartpunten ernaast: TAart → ta.',
+      ["た", "ta", [], [
+        "nl:Een kruis en twee taartpunten ernaast: TAart → ta.",
+        "nl:Het lijkt op de letters t en a tegen elkaar gedrukt: links een t, rechts een soort a. → ta.",
+        "nl:Een tacokraampje: het kruis is het bord, ernaast liggen twee taco's op elkaar. TAco → ta.",
       ]],
-      ['ち', 'chi', ['ti'], [
-        'en:It\'s a 5 with a bar through it: give me five — CHEers! → chi.',
-        'en:A cheerleader doing a high kick: arms out (the cross), leg curving up. CHEEr → chi.',
-        'nl:Een cijfer 5 met een streep erdoor, en een vogeltje erop: "Tjiep!" → chi.',
+      ["ち", "chi", ["ti"], [
+        "nl:Een cijfer 5 met een streep erdoor, en een vogeltje erop: \"Tjiep!\" → chi.",
+        "nl:Een cheerleader die haar been hoog zwaait, armen wijd (het kruis): 'Tsjie!' → chi.",
+        "nl:Lijkt op ら (ra), maar met een dwarsbalk in plaats van een streepje: ち heeft armen en roept 'tsjie'. → chi.",
       ]],
-      ['つ', 'tsu', ['tu'], [
-        'en:A tsunami wave rolling over from left to right. TSUnami → tsu.',
-        'en:A big sneeze spraying out in an arc: "TSU!" → tsu.',
-        'nl:Een golf die omkrult — "Tsoe!" zegt de surfer als hij eraf valt. TSUnami → tsu.',
+      ["つ", "tsu", ["tu"], [
+        "nl:Een golf die omkrult — \"Tsoe!\" zegt de surfer als hij eraf valt. TSUnami → tsu.",
+        "nl:Een tsunamigolf die van links naar rechts omrolt. TSUnami → tsu.",
+        "nl:Een flinke nies in een grote boog: 'Tsoe!' → tsu.",
       ]],
-      ['て', 'te', [], [
-        'en:A telephone cable: a straight line with the cord hanging down and curling. TElephone → te.',
-        'en:A "T" whose leg got bent: a TErrible fall. → te.',
-        'nl:Een tennisser die uitvalt: de bovenlijn is het racket, het gebogen been de uitval. TEnnis → te.',
+      ["て", "te", [], [
+        "nl:Een tennisser die uitvalt: de bovenlijn is het racket, het gebogen been de uitval. TEnnis → te.",
+        "nl:Een telefoondraad: een rechte lijn met het snoer dat naar beneden hangt en krult. TElefoon → te.",
+        "nl:Een T met een gebogen been: teen gestoten! TEEn → te.",
       ]],
-      ['と', 'to', [], [
-        'en:A toe with a splinter in it: the curve is the toe, the slanted stroke is the splinter. TOE → to.',
-        'en:A spinning top tipping over, its stick poking out. TOp → to.',
-        'nl:Een tol die omvalt, het stokje steekt schuin uit: TOl → to.',
+      ["と", "to", [], [
+        "nl:Een tol die omvalt, het stokje steekt schuin uit: TOl → to.",
+        "nl:Een tortilla die dubbelklapt, met een prikker (het schuine streepje) erin. TOrtilla → to.",
+        "nl:Een toverstaf (het schuine streepje) die een boog toverlicht maakt. TOveren → to.",
       ]],
     ],
     n: [
-      ['な', 'na', [], [
-        'en:A cross on the left and a knot on the right: a NAutical knot tied to a mast. → na.',
-        'en:A nanny (the cross, arms out) pushing a pram with a round wheel. NAnny → na.',
-        'nl:Een nachtvlinder (het kruis) die rondjes om de lamp vliegt: NAcht → na.',
+      ["な", "na", [], [
+        "nl:Een nachtvlinder (het kruis) die rondjes om de lamp vliegt: NAcht → na.",
+        "nl:Een naald met draad: het kruis is de naald, de lus de draad die je erdoor haalt. NAald → na.",
+        "nl:Een nanny (het kruis, armen wijd) met een kinderwagen met een rond wieltje. NAnny → na.",
       ]],
-      ['に', 'ni', [], [
-        'en:A knee: the left line is the leg, the two short lines are the kneecap and shin. KNEE → ni.',
-        'en:Someone kneeling next to two coins (こ, ko) to pick them up. KNEEl → ni.',
-        'nl:Een knie: het been en de knieschijf. KNIE → ni.',
+      ["に", "ni", [], [
+        "nl:Een knie: het been en de knieschijf. KNIE → ni.",
+        "nl:Iemand knielt naast twee muntjes (こ) om ze op te rapen. KNIElen → ni.",
+        "nl:Een nietmachine: links de staander, rechts de twee armen. NIEten → ni.",
       ]],
-      ['ぬ', 'nu', [], [
-        'en:Chopsticks (the two crossing strokes) lifting a noodle that loops at the end. NOOdle → nu.',
-        'en:Like め (me), but with a loop at the end: the loop is a NOOdle. No loop → me. Loop → nu.',
-        'nl:Noedels aan stokjes, met een lusje onderaan: NOEdels → nu (klinkt als "noe").',
+      ["ぬ", "nu", [], [
+        "nl:Noedels aan stokjes, met een lusje onderaan: NOEdels → nu (klinkt als \"noe\").",
+        "nl:Lijkt op め (me), maar met een lusje aan het eind: het lusje is een NOEdel. Geen lus → me. Lus → nu.",
+        "nl:Een slak (het lusje) die over twee gekruiste takjes kruipt: 'Noe-noe', zegt hij, heel langzaam. → nu.",
       ]],
-      ['ね', 'ne', [], [
-        'en:A cat (NEko in Japanese) sitting by a post, its tail curled into a loop. → ne.',
-        'en:Same family as わ (wa) and れ (re); ね curls into a loop like a NEst. → ne.',
-        'nl:Een kat met een opgekrulde staart: "Nee!" zegt de kat als je haar optilt. NEE → ne.',
+      ["ね", "ne", [], [
+        "nl:Een kat met een opgekrulde staart: \"Nee!\" zegt de kat als je haar optilt. NEE → ne.",
+        "nl:Lijkt op わ (wa) en れ (re), maar de staart krult in een lusje: een NEst. → ne.",
+        "nl:Een paal met een netje eraan, onderaan een lusje vol vis. NEt → ne.",
       ]],
-      ['の', 'no', [], [
-        'en:A "No entry" sign: a circle with a slash through it. NO → no.',
-        'en:A lowercase "o" with a tail swirled through it: the "o" of "no". → no.',
-        'nl:Een verbodsbord, rondje met streep: NOOIT! → no.',
+      ["の", "no", [], [
+        "nl:Een verbodsbord, rondje met streep: NOOIT! → no.",
+        "nl:Een kleine o met een staartje erdoorheen: de o van 'no'. → no.",
+        "nl:Een slak die zich helemaal oprolt: 'Nog even slapen…' NOg → no.",
       ]],
     ],
     h: [
-      ['は', 'ha', [], [
-        'en:Someone leaning on a wall (the left line), belly-laughing "HA!" with a round belly at the bottom. → ha.',
-        'en:Like ほ (ho), but with only ONE bar on top: "ha" is the short laugh, "ho ho" gets two bars. → ha.',
-        'nl:Een haai aan een hengel: de linker streep is de hengel, de lus de haai die aan de lijn spartelt. HAai → ha.',
+      ["は", "ha", [], [
+        "nl:Een haai aan een hengel: de linker streep is de hengel, de lus de haai die aan de lijn spartelt. HAai → ha.",
+        "nl:Lijkt op ほ (ho), maar met maar ÉÉN streep bovenaan: 'ha' is de korte lach, 'ho ho' krijgt twee strepen. → ha.",
+        "nl:Iemand die tegen een muur leunt (de linker streep) en 'HA!' schatert, met een ronde buik onderaan. → ha.",
       ]],
-      ['ひ', 'hi', [], [
-        'en:A wide grinning mouth, cheeks pulled up at both ends: "HEE hee!" → hi.',
-        'en:Someone doing the splits and squeaking "Heee!" → hi.',
-        'nl:Een grijnzende mond: "Hie-hie-hie!" lacht de kabouter. → hi.',
+      ["ひ", "hi", [], [
+        "nl:Een grijnzende mond: \"Hie-hie-hie!\" lacht de kabouter. → hi.",
+        "nl:Iemand die de spagaat doet en 'Hiii!' piept. → hi.",
+        "nl:Een hangmat tussen twee paaltjes: 'Hie-hie, lekker!' → hi.",
       ]],
-      ['ふ', 'fu', ['hu'], [
-        'en:Mount FUji with clouds around it: the middle stroke is the peak, the side strokes are clouds. → fu.',
-        'en:A kung-FU fighter: a dot for a head, a swaying body and both arms kicked out. → fu.',
-        'nl:Iemand die een kaars uitblaast, de vlammetjes waaien opzij: "Foe!" → fu (klinkt als "foe").',
+      ["ふ", "fu", ["hu"], [
+        "nl:Iemand die een kaars uitblaast, de vlammetjes waaien opzij: \"Foe!\" → fu (klinkt als \"foe\").",
+        "nl:De berg Fuji (zeg: Foeji) met wolkjes eromheen: het middelste streepje is de top. → fu.",
+        "nl:Een kungfu-vechter: een stip als hoofd, een slingerend lijf en twee armen opzij. KungFOE! → fu.",
       ]],
-      ['へ', 'he', [], [
-        'en:A roof seen from the side: "HEY, get under the roof, it\'s raining!" → he.',
-        'en:A single hill. HEaven is at the top. (Bonus: katakana ヘ looks exactly the same.) → he.',
-        'nl:Een heuvel: HEuvel → he. (In het katakana ziet hij er precies zo uit.)',
+      ["へ", "he", [], [
+        "nl:Een heuvel: HEuvel → he. (In het katakana ziet hij er precies zo uit.)",
+        "nl:Een dak van opzij: 'Hé, kom onder het dak, het regent!' → he.",
+        "nl:Een heksenhoed die plat is geslagen. HEks → he.",
       ]],
-      ['ほ', 'ho', [], [
-        'en:Like は (ha), but with an extra bar: Santa\'s double laugh "HO HO" gets two bars. → ho.',
-        'en:A hockey stick on the left and a goal with a puck (the loop) on the right. HOckey → ho.',
-        'nl:Een hond (de lus) aan een paal, vastgebonden met twee touwtjes: HOnd → ho.',
+      ["ほ", "ho", [], [
+        "nl:Een hond (de lus) aan een paal, vastgebonden met twee touwtjes: HOnd → ho.",
+        "nl:Lijkt op は (ha), maar met een extra streep: Sinterklaas lacht 'HO HO' en krijgt twee strepen. → ho.",
+        "nl:Een hockeystick links en een doel met een bal (de lus) rechts. HOckey → ho.",
       ]],
     ],
     m: [
-      ['ま', 'ma', [], [
-        'en:A MAma holding a baby: the two bars are her arms, the loop is the baby in her lap. → ma.',
-        'en:A ship\'s mast with two sails and a loop of rope at the bottom. MAst → ma.',
-        'nl:Een mast met twee zeilen en een lus touw onderaan: MAst → ma.',
+      ["ま", "ma", [], [
+        "nl:Een mast met twee zeilen en een lus touw onderaan: MAst → ma.",
+        "nl:Een mama met een baby: de twee strepen zijn haar armen, de lus is de baby op schoot. MAma → ma.",
+        "nl:Een marionet: een kruis met twee latjes, en het poppetje (de lus) bungelt aan een touw. MArionet → ma.",
       ]],
-      ['み', 'mi', [], [
-        'en:It looks like "21" written in cursive: "ME at 21!" → mi.',
-        'en:A music note doing a loop and a stick: do-re-MI. → mi.',
-        'nl:Een mier die een looping maakt en wegloopt: MIEr → mi.',
+      ["み", "mi", [], [
+        "nl:Een mier die een looping maakt en wegloopt: MIEr → mi.",
+        "nl:Het lijkt op '21' in schrijfletters: Mientje wordt 21! MIEntje → mi.",
+        "nl:Een muzieknoot die een looping maakt: do-re-MI. → mi.",
       ]],
-      ['む', 'mu', [], [
-        'en:A cow: the cross is its horn, the loop its snout, the dot a fly buzzing around. "MOO!" → mu.',
-        'en:Like す (su) with an extra dot: a cow on a swing with a fly next to it. "MOO!" → mu.',
-        'nl:Iemand die zo moe is dat hij in elkaar zakt (de lus), met een zweetdruppel (de stip). MOE → mu.',
+      ["む", "mu", [], [
+        "nl:Iemand die zo moe is dat hij in elkaar zakt (de lus), met een zweetdruppel (de stip). MOE → mu.",
+        "nl:Een moeder die een kinderwagen (de lus) duwt, en de speen (de stip) valt eruit. MOEder → mu.",
+        "nl:Lijkt op す (su) met een stip erbij: een schommel met een vlieg eromheen. 'Ik word er moe van!' MOE → mu.",
       ]],
-      ['め', 'me', [], [
-        'en:An eye — "me" actually means eye in Japanese! The crossing strokes are lashes, the curve the eyeball. → me.',
-        'en:Like ぬ (nu), but WITHOUT the loop at the end: no noodle loop, so it\'s just ME. → me.',
-        'nl:Een mes en een vork die elkaar kruisen boven een bord: MEs → me.',
+      ["め", "me", [], [
+        "nl:Een mes en een vork die elkaar kruisen boven een bord: MEs → me.",
+        "nl:Een oog: 'me' betekent echt 'oog' in het Japans! De gekruiste strepen zijn wimpers, de boog de oogbal. → me.",
+        "nl:Lijkt op ぬ (nu), maar ZONDER lusje aan het eind: geen noedel, dus hij doet niet MEE. → me.",
       ]],
-      ['も', 'mo', [], [
-        'en:A fish hook with two worms on it: the fisherman wants MORE fish. → mo.',
-        'en:Like し (shi) with two bars across: she caught MORE. → mo.',
-        'nl:Een mollig visje aan de haak, met twee vinnen (de streepjes): MOllig → mo.',
+      ["も", "mo", [], [
+        "nl:Een mollig visje aan de haak, met twee vinnen (de streepjes): MOllig → mo.",
+        "nl:Een vishaak met twee wormen eraan: morgen eten we vis! MOrgen → mo.",
+        "nl:Een mokkende visser: twee wormen (de strepen) aan zijn haak, en nóg niks gevangen. MOkken → mo.",
       ]],
     ],
     y: [
-      ['や', 'ya', [], [
-        'en:A YAk: the curve is its head, the long stroke its horn, the dot its ear. → ya.',
-        'en:A knight lunging with a sword through a shield: "YA!" → ya.',
-        'nl:Iemand die enthousiast zijn arm opsteekt: "Ja!" → ya (Nederlands "ja" klinkt precies als "ya").',
+      ["や", "ya", [], [
+        "nl:Iemand die enthousiast zijn arm opsteekt: \"Ja!\" → ya (Nederlands \"ja\" klinkt precies als \"ya\").",
+        "nl:Een jak: de boog is zijn kop, de lange streep zijn hoorn, de stip zijn oor. JAk → ya.",
+        "nl:Een ridder die met zijn zwaard door een schild steekt: 'JAAA!' → ya.",
       ]],
-      ['ゆ', 'yu', [], [
-        'en:A fish swimming with a loop for a body and a line through it: "YOU look like a fish." → yu.',
-        'en:A unicorn horn (the vertical line) through a looped mane: "YOU-nicorn". → yu.',
-        'nl:Iemand zwaait met een lasso (de lus): "Joe-hoe!" → yu (klinkt als "joe").',
+      ["ゆ", "yu", [], [
+        "nl:Iemand zwaait met een lasso (de lus): \"Joe-hoe!\" → yu (klinkt als \"joe\").",
+        "nl:Een eenhoorn: de rechte streep is de hoorn, de lus zijn manen. 'Joepie!' JOEpie → yu.",
+        "nl:Een rond vissenkommetje met een stok erdoor: 'Joe-joe!' roep je de vis. → yu (klinkt als 'joe').",
       ]],
-      ['よ', 'yo', [], [
-        'en:A YO-yo hanging from a finger: the bars are the hand, the loop is the yo-yo. → yo.',
-        'en:A rapper with a cap (the dash) bending down: "YO!" → yo.',
-        'nl:Een jojo aan een vinger: JOjo → yo (Nederlands "jo" klinkt als "yo").',
+      ["よ", "yo", [], [
+        "nl:Een jojo aan een vinger: JOjo → yo (Nederlands \"jo\" klinkt als \"yo\").",
+        "nl:Een rapper met een pet (het streepje) die buigt: 'JO!' → yo.",
+        "nl:Een jockey op een paard: het streepje is zijn zweep, de lus de rug van het paard. JOckey → yo.",
       ]],
     ],
     r: [
-      ['ら', 'ra', [], [
-        'en:A RAbbit with one ear (the dash) and a round body. → ra.',
-        'en:Like ち (chi), but with only a small dash instead of a crossbar: a rapper leaning back. "RAp!" → ra.',
-        'nl:Een rat met één oortje en een dik rond lijf: RAt → ra.',
+      ["ら", "ra", [], [
+        "nl:Een rat met één oortje en een dik rond lijf: RAt → ra.",
+        "nl:Een raket met één vinnetje (het streepje) die een bocht maakt. RAket → ra.",
+        "nl:Lijkt op ち (chi), maar met alleen een streepje in plaats van een dwarsbalk: een rapper die achteroverleunt. RApper → ra.",
       ]],
-      ['り', 'ri', [], [
-        'en:Two REEDs by the river, the right one longer. → ri.',
-        'en:It looks like "ri" written fast in joined-up handwriting. → ri.',
-        'nl:Twee rietstengels, de rechter langer: RIEt → ri.',
+      ["り", "ri", [], [
+        "nl:Twee rietstengels, de rechter langer: RIEt → ri.",
+        "nl:Het lijkt op 'ri' in vlug handschrift. → ri.",
+        "nl:Twee riemen (roeispanen) naast een bootje, de rechter langer. RIEm → ri.",
       ]],
-      ['る', 'ru', [], [
-        'en:A ROUte with a roundabout (the loop) at the end. → ru.',
-        'en:Like ろ (ro), but with a loop at the bottom: RU has a RUby ring. No loop → ro. → ru.',
-        'nl:Een roetsjbaan met een looping onderaan: ROETSJbaan → ru (klinkt als "roe").',
+      ["る", "ru", [], [
+        "nl:Een roetsjbaan met een looping onderaan: ROETSJbaan → ru (klinkt als \"roe\").",
+        "nl:Lijkt op ろ (ro), maar met een lusje onderaan: bij ru zit een ROEtsjbaan-looping. Geen lus → ro. → ru.",
+        "nl:Een route met een rotonde (het lusje) aan het eind. ROEte → ru.",
       ]],
-      ['れ', 're', [], [
-        'en:A RElay runner: the post on the left, legs kicking out to the right. → re.',
-        'en:Same family as ね (ne) and わ (wa); れ ends with a straight kick: REady, set, go! → re.',
-        'nl:Een rennend poppetje dat zich afzet tegen een paal: REnnen → re.',
+      ["れ", "re", [], [
+        "nl:Een rennend poppetje dat zich afzet tegen een paal: REnnen → re.",
+        "nl:Een renpaard dat achteruit trapt tegen een paal. REnpaard → re.",
+        "nl:Iemand die rekt: steunt op een paal en strekt zijn been uit. REkken → re.",
       ]],
-      ['ろ', 'ro', [], [
-        'en:A ROad: a sharp bend at the top, then a long curve. → ro.',
-        'en:Like る (ru) WITHOUT the loop: the ROad has no roundabout. → ro.',
-        'nl:Een cijfer 3 met een platte bovenkant, geschilderd op de weg: ROute → ro.',
+      ["ろ", "ro", [], [
+        "nl:Een cijfer 3 met een platte bovenkant, geschilderd op de weg: ROute → ro.",
+        "nl:Een rodelbaan (slee) met een scherpe bocht en een lange boog, maar zonder looping. ROdelen → ro.",
+        "nl:Lijkt op る (ru), maar ZONDER lusje: geen looping, gewoon rond. ROnd → ro.",
       ]],
     ],
     w: [
-      ['わ', 'wa', [], [
-        'en:Same family as ね (ne) and れ (re), but the end curves back like a WAve. → wa.',
-        'en:A swan floating on WAter: the vertical stroke is its neck, the curve its body. → wa.',
-        'nl:Een golf water die tegen een paal klotst: WAter → wa.',
+      ["わ", "wa", [], [
+        "nl:Een golf water die tegen een paal klotst: WAter → wa.",
+        "nl:Lijkt op ね (ne) en れ (re), maar het eind buigt terug als een warme deken die om je heen slaat. WArm → wa.",
+        "nl:Een zwaan in een wak (gat in het ijs): de rechte streep is de nek, de boog het lijf. WAk → wa.",
       ]],
-      ['を', 'wo', ['o'], [
-        'en:Someone tripping over a step: "WHOA!" (It\'s usually pronounced just "o".) → wo.',
-        'en:A person (the cross) stepping down a zigzag staircase: "WOah, steep!" → wo.',
-        'nl:Iemand die over een trapje struikelt: "Wo-ow!" → wo (meestal uitgesproken als "o").',
+      ["を", "wo", ["o"], [
+        "nl:Iemand die over een trapje struikelt: \"Wo-ow!\" → wo (meestal uitgesproken als \"o\").",
+        "nl:Een poppetje (het kruis) dat een zigzag-trapje afloopt: 'Wow, steil!' → wo (meestal uitgesproken als 'o').",
+        "nl:Een wolk die aan een kruis blijft haken en zigzaggend naar beneden zakt. WOlk → wo (meestal uitgesproken als 'o').",
       ]],
-      ['ん', 'n', ['nn'], [
-        'en:A lowercase "n" written with a flourish and a tail. → n.',
-        'en:Someone humming "Hmm-n…": it\'s the only kana that\'s just a consonant. → n.',
-        'nl:Een kleine "n" met een staartje: "Nnn…" → n.',
+      ["ん", "n", ["nn"], [
+        "nl:Een kleine \"n\" met een staartje: \"Nnn…\" → n.",
+        "nl:Iemand die 'Hmm-n…' bromt: de enige kana die alleen een medeklinker is. → n.",
+        "nl:Een kleine h die zijn staart naar rechts uitsteekt: 'Nnnee…' twijfelt hij. → n.",
       ]],
     ],
   },
-
   katakana: {
     a: [
-      ['ア', 'a', [], [
-        'en:An axe seen from the side: the top bar and hook are the blade, the long stroke the handle. Axe → a.',
-        'en:A flag on a pole that\'s bending over in the wind: "AAH, it\'s falling!" → a.',
-        'nl:Een bijl van opzij — "Aaah!" roept de houthakker. → a.',
+      ["ア", "a", [], [
+        "nl:Een bijl van opzij — \"Aaah!\" roept de houthakker. → a.",
+        "nl:Een vlag aan een paal die doorbuigt in de wind: 'Aaah, hij valt!' → a.",
+        "nl:Een aap die aan een tak hangt: de bovenste streep is de tak, de lange streep zijn arm. AAP → a.",
       ]],
-      ['イ', 'i', [], [
-        'en:An EAgle perched on a branch: the short slash is its body, the vertical line the branch. → i.',
-        'en:A person leaning against a pole: "Eeeh, I\'m tired." → i.',
-        'nl:Een iep (boom) met één schuine tak: IEP → i.',
+      ["イ", "i", [], [
+        "nl:Een iep (boom) met één schuine tak: IEP → i.",
+        "nl:Iemand die tegen een paal leunt: 'Iiieh, wat ben ik moe.' → i.",
+        "nl:Een vogeltje (de korte schuine streep) op een tak, dat 'piep-ie' zingt. → i.",
       ]],
-      ['ウ', 'u', [], [
-        'en:Like hiragana う (u), but boxier: the same little hat, now on a box. → u.',
-        'en:A little house with a chimney on top: "Oooh, cosy!" → u.',
-        'nl:Een huisje met een schoorsteen: "Oei, het lekt!" → u (klinkt als "oe").',
+      ["ウ", "u", [], [
+        "nl:Een huisje met een schoorsteen: \"Oei, het lekt!\" → u (klinkt als \"oe\").",
+        "nl:Net als う (u), maar hoekiger: hetzelfde hoedje, nu op een doos. 'Oe, een doos!' → u.",
+        "nl:Een kopje met een streepje stoom erboven: 'Oeh, heet!' → u (klinkt als 'oe').",
       ]],
-      ['エ', 'e', [], [
-        'en:An Elevator shaft: the top floor, the bottom floor, and the shaft between. → e.',
-        'en:A steel I-beam on a building site; the worker lifting it groans "Ehh!" → e.',
-        'nl:Een halter van opzij: "Eh, zwaar!" → e.',
+      ["エ", "e", [], [
+        "nl:Een halter van opzij: \"Eh, zwaar!\" → e.",
+        "nl:Een stalen balk op een bouwplaats; de bouwvakker die hem optilt kreunt 'Eh, help!' → e.",
+        "nl:Een eenvoudige spoel garen van opzij: boven- en onderrand en de as ertussen. EEnvoudig → e.",
       ]],
-      ['オ', 'o', [], [
-        'en:Like hiragana お (o), with the loop and dot left off: the same cross shape. → o.',
-        'en:Someone throwing their arms wide with one leg kicked out: "OH!" → o.',
-        'nl:Een opa met een wandelstok die bijna omvalt: "Oh!" → o.',
+      ["オ", "o", [], [
+        "nl:Een opa met een wandelstok die bijna omvalt: \"Oh!\" → o.",
+        "nl:Net als お (o), maar zonder lus en stip: alleen het kruis met een schuine streep. → o.",
+        "nl:Iemand die zijn armen wijd gooit en een been uitschopt: 'OH!' → o.",
       ]],
     ],
     k: [
-      ['カ', 'ka', [], [
-        'en:Hiragana か (ka) without its extra dash: the same karate-chop arm. → ka.',
-        'en:A CAr jack: a bent bar with a handle sticking up. → ka.',
-        'nl:Een kapstok met één haak: KApstok → ka.',
+      ["カ", "ka", [], [
+        "nl:Een kapstok met één haak: KApstok → ka.",
+        "nl:Net als か (ka), maar zonder het losse streepje: dezelfde karate-arm. 'KA!' → ka.",
+        "nl:Een kaasschaaf: het handvat steekt omhoog, het blad buigt naar beneden. KAAS → ka.",
       ]],
-      ['キ', 'ki', [], [
-        'en:A KEY with two teeth, like hiragana き (ki) without the curl at the bottom. → ki.',
-        'en:A KIte frame: one long stick with two crossbars. → ki.',
-        'nl:Twee takjes aan een stengel: een KIwi-plantje → ki.',
+      ["キ", "ki", [], [
+        "nl:Twee takjes aan een stengel: een KIwi-plantje → ki.",
+        "nl:Net als き (ki), zonder het krulletje onderaan: dezelfde twee dwarsstrepen. → ki.",
+        "nl:Een vogelverschrikker voor kieviten: een stok met twee armen. KIEvit → ki.",
       ]],
-      ['ク', 'ku', [], [
-        'en:Like hiragana く (ku) with a little roof: a cuckoo\'s beak wearing a hat. "Coo!" → ku.',
-        'en:A COOK\'s hat seen from the side, flopping over. → ku.',
-        'nl:Een koeienkop van opzij met één hoorn: KOE → ku.',
+      ["ク", "ku", [], [
+        "nl:Een koeienkop van opzij met één hoorn: KOE → ku.",
+        "nl:Net als く (ku) met een dakje: een koekoekssnavel met een hoedje op. 'Koe-koek!' → ku.",
+        "nl:Een koekje waar een punt uit is gehapt. KOEkje → ku.",
       ]],
-      ['ケ', 'ke', [], [
-        'en:Looks like a "K" written fast, with a roof on top. → ke.',
-        'en:Like ク (ku), but the second stroke shoots past as a long line: the tap on a KEg. → ke.',
-        'nl:Een kerel met een wandelstok die ver naar beneden reikt: KErel → ke.',
+      ["ケ", "ke", [], [
+        "nl:Een kerel met een wandelstok die ver naar beneden reikt: KErel → ke.",
+        "nl:Lijkt op een snel geschreven K met een dak erop. → ke.",
+        "nl:Lijkt op ク (ku), maar de tweede streep schiet ver door: de lange steel van een keukenpan. KEuken → ke.",
       ]],
-      ['コ', 'ko', [], [
-        'en:A CORner of a box. → ko.',
-        'en:Like hiragana こ (ko): the two coins, joined at the right side. → ko.',
-        'nl:Een open koffer van opzij: KOffer → ko.',
+      ["コ", "ko", [], [
+        "nl:Een open koffer van opzij: KOffer → ko.",
+        "nl:Net als こ (ko): de twee kooltjes, maar nu aan de rechterkant met elkaar verbonden. → ko.",
+        "nl:Een koelkast van opzij, met de deur open naar links. KOelkast → ko.",
       ]],
     ],
     s: [
-      ['サ', 'sa', [], [
-        'en:A SAw blade with two teeth hanging down; the right one curves. → sa.',
-        'en:A gate at a SAmurai\'s temple: one crossbar, two posts. → sa.',
-        'nl:Een zaag met twee tanden: ZAag → sa.',
+      ["サ", "sa", [], [
+        "nl:Een zaag met twee tanden: ZAag → sa.",
+        "nl:Een poort bij een samoeraitempel: één dwarsbalk, twee palen. SAmoerai → sa.",
+        "nl:Een salontafel met één kromme poot. SAlontafel → sa.",
       ]],
-      ['シ', 'shi', ['si'], [
-        'en:A smiling face looking UP at the sky: SHE\'s happy. The two dots are on the LEFT and the long stroke sweeps UP. → shi.',
-        'en:シ vs ツ: shi\'s dots stand stacked on the left like a wall, and the tail sweeps upward from the bottom. → shi.',
-        'nl:Een lachend gezichtje dat naar boven kijkt: "Sjiek!" Stipjes links, staart naar boven. → shi.',
+      ["シ", "shi", ["si"], [
+        "nl:Een lachend gezichtje dat naar boven kijkt: \"Sjiek!\" Stipjes links, staart naar boven. → shi.",
+        "nl:Druppels die opspatten vanaf de grond: de stipjes staan links, de lange streep gaat van onder naar BOVEN. 'Sjjj!' → shi.",
+        "nl:シ vs ツ: bij shi staan de stipjes links ONDER elkaar als een muurtje, en de staart zwiept van onder omhoog. → shi.",
       ]],
-      ['ス', 'su', [], [
-        'en:A SUperhero flying with a cape flapping behind. → su.',
-        'en:A swing seat hanging by a rope, swinging out to the right. SWing → su.',
-        'nl:Iemand die van een glijbaan afschiet: "Soeeef!" → su (klinkt als "soe").',
+      ["ス", "su", [], [
+        "nl:Iemand die van een glijbaan afschiet: \"Soeeef!\" → su (klinkt als \"soe\").",
+        "nl:Een superheld die vliegt, met een cape die achter hem wappert. 'SOEper!' → su.",
+        "nl:Een schommel aan één touw die naar rechts uitzwaait: 'soe-soe', heen en weer. → su.",
       ]],
-      ['セ', 'se', [], [
-        'en:Like hiragana せ (se), simplified: the same lip and fang curling into a smile. "SAY cheese!" → se.',
-        'en:A sail on a mast, seen from the side: SEa sailing. → se.',
-        'nl:Een servet dat over een tafelrand hangt: SErvet → se.',
+      ["セ", "se", [], [
+        "nl:Een servet dat over een tafelrand hangt: SErvet → se.",
+        "nl:Net als せ (se), versimpeld: dezelfde plank met één poot die omkrult. → se.",
+        "nl:Een selfiestick met een telefoon aan het eind die omkrult. SElfie → se.",
       ]],
-      ['ソ', 'so', [], [
-        'en:Needle and thread: two strokes coming DOWN from the top, like SEWing. → so.',
-        'en:ソ vs ン: in ソ (so) both strokes fall down from the top; in ン (n) the long stroke sweeps UP from the bottom. → so.',
-        'nl:Twee druppels die naar beneden vallen: "Zo, nat!" Beide strepen gaan omlaag. → so.',
+      ["ソ", "so", [], [
+        "nl:Twee druppels die naar beneden vallen: \"Zo, nat!\" Beide strepen gaan omlaag. → so.",
+        "nl:Twee breinaalden die schuin naar beneden steken, in een half gebreide sok. SOk → so.",
+        "nl:ソ vs ン: bij ソ (so) vallen beide strepen van boven naar BENEDEN; bij ン (n) zwiept de lange streep van onderen OMHOOG. → so.",
       ]],
     ],
     t: [
-      ['タ', 'ta', [], [
-        'en:Like ク (ku) with an extra stroke inside: a TAco with the filling showing. → ta.',
-        'en:A pointy TAil sticking out of a bag. → ta.',
-        'nl:Een taartpunt met een mes erin: TAart → ta.',
+      ["タ", "ta", [], [
+        "nl:Een taartpunt met een mes erin: TAart → ta.",
+        "nl:Net als ク (ku), maar met een extra streepje binnenin: een taco waar de vulling uitsteekt. TAco → ta.",
+        "nl:Een tas: de bovenkant is het hengsel, het streepje binnenin de rits. TAS → ta.",
       ]],
-      ['チ', 'chi', ['ti'], [
-        'en:A CHEErleader: the top stroke is her hair, the cross her arms, the leg kicks down. → chi.',
-        'en:A CHIck standing on a fence post. → chi.',
-        'nl:Een vogeltje op een paaltje met een dwarsbalk: "Tjiep!" → chi.',
+      ["チ", "chi", ["ti"], [
+        "nl:Een vogeltje op een paaltje met een dwarsbalk: \"Tjiep!\" → chi.",
+        "nl:Een cheerleader: de bovenste streep is haar haar, het kruis haar armen, het been zwaait omlaag. 'Tsjie!' → chi.",
+        "nl:Een tjiftjaf (vogeltje) op een paaltje met een dwarslat. TJIftjaf → chi.",
       ]],
-      ['ツ', 'tsu', ['tu'], [
-        'en:A TSUnami: the dots are on TOP and the big stroke crashes DOWN from the top like a wave. → tsu.',
-        'en:ツ vs シ: tsu\'s dots sit side by side on top, and the long stroke falls downward. → tsu.',
-        'nl:Een golf die van bovenaf naar beneden slaat: TSUnami → tsu. Stipjes boven, staart omlaag.',
+      ["ツ", "tsu", ["tu"], [
+        "nl:Een golf die van bovenaf naar beneden slaat: TSUnami → tsu. Stipjes boven, staart omlaag.",
+        "nl:Een tsunami: de stipjes staan BOVENAAN naast elkaar en de lange streep slaat van boven naar BENEDEN als een golf. → tsu.",
+        "nl:ツ vs シ: bij tsu staan de stipjes naast elkaar bovenaan, en de staart valt naar beneden. → tsu.",
       ]],
-      ['テ', 'te', [], [
-        'en:A TElephone pole: two bars at the top and the cable going down. → te.',
-        'en:A "T" with an extra roof: TEa house. → te.',
-        'nl:Een televisiemast met twee dwarsbalken: TElevisie → te.',
+      ["テ", "te", [], [
+        "nl:Een televisiemast met twee dwarsbalken: TElevisie → te.",
+        "nl:Een telefoonpaal: twee dwarsbalken bovenaan en de kabel die naar beneden loopt. TElefoon → te.",
+        "nl:Een terrasparasol: het dak, de stok en een scheve voet. TErras → te.",
       ]],
-      ['ト', 'to', [], [
-        'en:A TOtem pole with one branch sticking out. → to.',
-        'en:A TOE with a splinter: hiragana と (to) straightened out. → to.',
-        'nl:Een torentje met een vlaggetje: TOren → to.',
+      ["ト", "to", [], [
+        "nl:Een torentje met een vlaggetje: TOren → to.",
+        "nl:Een totempaal met één tak die opzij steekt. TOtem → to.",
+        "nl:Een kapstok met één haak: toch nog een plekje voor je jas. TOch → to.",
       ]],
     ],
     n: [
-      ['ナ', 'na', [], [
-        'en:A NAil hammered in crooked through a plank. → na.',
-        'en:Just the cross from hiragana な (na), without the knot. → na.',
-        'nl:Een naald die schuin door een stuk stof steekt: NAald → na.',
+      ["ナ", "na", [], [
+        "nl:Een naald die schuin door een stuk stof steekt: NAald → na.",
+        "nl:Alleen het kruis van な (na), zonder de knoop. → na.",
+        "nl:Een navigatiekruis: links-rechts, met de weg die schuin naar beneden loopt. NAvigatie → na.",
       ]],
-      ['ニ', 'ni', [], [
-        'en:Two lines = two KNEEs, side by side. → ni.',
-        'en:Hiragana に (ni) without its left line: just the kneecap and shin. → ni.',
-        'nl:Twee knieën boven elkaar: KNIE → ni.',
+      ["ニ", "ni", [], [
+        "nl:Twee knieën boven elkaar: KNIE → ni.",
+        "nl:Net als に (ni), maar zonder de linker streep: alleen de knieschijf en het scheenbeen. → ni.",
+        "nl:Twee nietjes onder elkaar. NIEtjes → ni.",
       ]],
-      ['ヌ', 'nu', [], [
-        'en:Chopsticks picking up a NOOdle: like hiragana ぬ (nu), simplified. → nu.',
-        'en:Like ス (su) with a slash through it: someone cut the NOOdle. → nu.',
-        'nl:Noedels aan stokjes: NOEdels → nu.',
+      ["ヌ", "nu", [], [
+        "nl:Noedels aan stokjes: NOEdels → nu.",
+        "nl:Lijkt op ス (su) met een schuine streep erdoor: iemand heeft de noedel doorgeknipt. NOEdel → nu.",
+        "nl:Net als ぬ (nu), maar hoekig en zonder lus: dezelfde gekruiste stokjes. → nu.",
       ]],
-      ['ネ', 'ne', [], [
-        'en:A NEcktie hanging from a hook, with a dot for the knot. → ne.',
-        'en:A bird pecking at its NEst on top of a branch. → ne.',
-        'nl:Een verkeersbord met een dwarsbalk: "NEE, niet doorrijden!" → ne.',
+      ["ネ", "ne", [], [
+        "nl:Een verkeersbord met een dwarsbalk: \"NEE, niet doorrijden!\" → ne.",
+        "nl:Een vogel die bovenop zijn nest pikt, met een tak eronder. NEst → ne.",
+        "nl:Een netje dat aan een haak hangt, met een stip als knoopje. NEt → ne.",
       ]],
-      ['ノ', 'no', [], [
-        'en:A single slash: "NO!" — one quick stroke. → no.',
-        'en:The slash from the "No entry" sign の (no), without the circle. → no.',
-        'nl:Eén schuine streep: NOOIT! → no.',
+      ["ノ", "no", [], [
+        "nl:Eén schuine streep: NOOIT! → no.",
+        "nl:Het schuine streepje uit の (no), zonder het rondje. → no.",
+        "nl:Eén snelle streep: 'Nog één keer!' NOg → no.",
       ]],
     ],
     h: [
-      ['ハ', 'ha', [], [
-        'en:Two lines spreading apart like an open laughing mouth: "HA!" → ha.',
-        'en:A HAt, seen from the front, without the top. → ha.',
-        'nl:Twee haaienvinnen die uit elkaar zwemmen: HAai → ha.',
+      ["ハ", "ha", [], [
+        "nl:Twee haaienvinnen die uit elkaar zwemmen: HAai → ha.",
+        "nl:Twee strepen die uit elkaar lopen als een lachende mond: 'HA!' → ha.",
+        "nl:De benen van iemand die schatert: 'HA HA!' en wijdbeens gaat staan. → ha.",
       ]],
-      ['ヒ', 'hi', [], [
-        'en:Someone sitting with their legs out, giggling "HEE hee". → hi.',
-        'en:A HEEl of a shoe, seen from the side. → hi.',
-        'nl:Een hiel van een schoen van opzij: HIEl → hi.',
+      ["ヒ", "hi", [], [
+        "nl:Een hiel van een schoen van opzij: HIEl → hi.",
+        "nl:Iemand die met gestrekte benen zit en 'Hie hie' giechelt. → hi.",
+        "nl:Een lepel met een zijwaarts handvat in de soep: 'Hie, heet!' → hi.",
       ]],
-      ['フ', 'fu', ['hu'], [
-        'en:The middle stroke of hiragana ふ (fu): the slope of Mount FUji. → fu.',
-        'en:A FOOt kicking forward. → fu.',
-        'nl:Iemand die opzij blaast: "Foe!" → fu.',
+      ["フ", "fu", ["hu"], [
+        "nl:Iemand die opzij blaast: \"Foe!\" → fu.",
+        "nl:De middelste streep van ふ (fu): de helling van de berg Fuji (Foeji). → fu.",
+        "nl:Een voet die naar voren schopt: 'Foe!' → fu.",
       ]],
-      ['ヘ', 'he', [], [
-        'en:Exactly the same as hiragana へ (he): a single hill. "HEY, it\'s the same!" → he.',
-        'en:A roof: "HEad inside, it\'s raining." → he.',
-        'nl:Een heuvel, precies hetzelfde als in het hiragana: HEuvel → he.',
+      ["ヘ", "he", [], [
+        "nl:Een heuvel, precies hetzelfde als in het hiragana: HEuvel → he.",
+        "nl:Precies hetzelfde als het hiragana へ (he): 'Hé, die ken ik al!' → he.",
+        "nl:Een dak: 'Hé, naar binnen, het regent!' → he.",
       ]],
-      ['ホ', 'ho', [], [
-        'en:A cross with two legs kicking out below: a HOly cross on a hill. → ho.',
-        'en:A small Christmas tree with branches: Santa\'s "HO HO HO". → ho.',
-        'nl:Een hoogspanningsmast met twee schuine draden: HOogspanning → ho.',
+      ["ホ", "ho", [], [
+        "nl:Een hoogspanningsmast met twee schuine draden: HOogspanning → ho.",
+        "nl:Een kleine kerstboom met takjes: 'HO HO HO!' → ho.",
+        "nl:Een vogelverschrikker in het hooi: een kruis met twee schuine benen. HOoi → ho.",
       ]],
     ],
     m: [
-      ['マ', 'ma', [], [
-        'en:A MAma bird\'s beak, with a worm (the dash) for the baby. → ma.',
-        'en:A folded MAp, with one crease peeking out. → ma.',
-        'nl:Een magneet in de vorm van een driehoekje: MAgneet → ma.',
+      ["マ", "ma", [], [
+        "nl:Een magneet in de vorm van een driehoekje: MAgneet → ma.",
+        "nl:Een mama-vogelsnavel met een wormpje (het streepje) voor de baby. MAma → ma.",
+        "nl:Een mantel aan een haak: de kraag bovenaan, de jas valt schuin naar beneden. MAntel → ma.",
       ]],
-      ['ミ', 'mi', [], [
-        'en:Three strokes: do-re-MI, the THIRD note. → mi.',
-        'en:Three claw marks: a cat scratched "ME, ME, ME". → mi.',
-        'nl:Drie streepjes: do-re-MI, de derde noot. → mi.',
+      ["ミ", "mi", [], [
+        "nl:Drie streepjes: do-re-MI, de derde noot. → mi.",
+        "nl:Drie krasjes van een kat: 'Miauw, miauw, miauw!' MIauw → mi.",
+        "nl:Drie mieren op een rij. MIEr → mi.",
       ]],
-      ['ム', 'mu', [], [
-        'en:A cow\'s nose, from below: "MOO!" → mu.',
-        'en:An arm flexing a MUscle. → mu.',
-        'nl:Iemand die moe op de grond zit met opgetrokken knieën: MOE → mu.',
+      ["ム", "mu", [], [
+        "nl:Iemand die moe op de grond zit met opgetrokken knieën: MOE → mu.",
+        "nl:Een arm die zijn spierballen laat zien: een moedige krachtpatser. MOEdig → mu.",
+        "nl:Een driehoekje met een staart: een moer (van een bout) die wegrolt. MOEr → mu.",
       ]],
-      ['メ', 'me', [], [
-        'en:An X marks the spot: ME found the treasure! → me.',
-        'en:Hiragana め (me), without the curve: just the crossing lashes. → me.',
-        'nl:Een mes en vork gekruist: MEs → me.',
+      ["メ", "me", [], [
+        "nl:Een mes en vork gekruist: MEs → me.",
+        "nl:Een X op de schatkaart: hier ligt de schat, neem een schep mee! MEE → me.",
+        "nl:Net als め (me), zonder de boog: alleen de gekruiste wimpers. → me.",
       ]],
-      ['モ', 'mo', [], [
-        'en:Like hiragana も (mo): the fish hook with two bars, more angular. MORE fish. → mo.',
-        'en:A MOtel sign on a post with two arms. → mo.',
-        'nl:Een molentje met twee wieken aan een paal: MOlen → mo.',
+      ["モ", "mo", [], [
+        "nl:Een molentje met twee wieken aan een paal: MOlen → mo.",
+        "nl:Net als も (mo), maar hoekiger: de vishaak met twee strepen. → mo.",
+        "nl:Een motelbord aan een paal met twee armen. MOtel → mo.",
       ]],
     ],
     y: [
-      ['ヤ', 'ya', [], [
-        'en:A YAk with a horn: like hiragana や (ya), without the dot. → ya.',
-        'en:A slingshot pulled back: "YA!" → ya.',
-        'nl:Iemand die zijn arm opsteekt: "Ja!" → ya.',
+      ["ヤ", "ya", [], [
+        "nl:Iemand die zijn arm opsteekt: \"Ja!\" → ya.",
+        "nl:Een jak met een hoorn, net als や (ya) maar zonder stip. JAk → ya.",
+        "nl:Een katapult die wordt aangetrokken: 'JA, raak!' → ya.",
       ]],
-      ['ユ', 'yu', [], [
-        'en:A U-turn sign knocked on its side: "YOU turn!" → yu.',
-        'en:A YUcca pot seen from the side. → yu.',
-        'nl:Een kartonnen doos met de open kant naar links: "Joe-hoe, iemand thuis?" → yu.',
+      ["ユ", "yu", [], [
+        "nl:Een kartonnen doos met de open kant naar links: \"Joe-hoe, iemand thuis?\" → yu.",
+        "nl:Een bankje zonder rugleuning: 'Joe, ga zitten!' → yu (klinkt als 'joe').",
+        "nl:Een judoka (zeg: joedoka) die vooroverbuigt met gestrekte armen. JUdo → yu.",
       ]],
-      ['ヨ', 'yo', [], [
-        'en:A backwards "E": the YO-yo kid writes it backwards. → yo.',
-        'en:A comb with three teeth: "YO, nice hair!" → yo.',
-        'nl:Een kam met drie tanden: "Jo, mooi haar!" → yo.',
+      ["ヨ", "yo", [], [
+        "nl:Een kam met drie tanden: \"Jo, mooi haar!\" → yo.",
+        "nl:Een achterstevoren E: het jojo-kind schrijft hem steeds verkeerd om. JOjo → yo.",
+        "nl:Een kast met drie planken: 'Jo, opgeruimd!' → yo.",
       ]],
     ],
     r: [
-      ['ラ', 'ra', [], [
-        'en:A RAbbit with a flat ear on top: like hiragana ら (ra). → ra.',
-        'en:A RAzor: the handle on top, the blade curving down. → ra.',
-        'nl:Een rat met een plat oortje: RAt → ra.',
+      ["ラ", "ra", [], [
+        "nl:Een rat met een plat oortje: RAt → ra.",
+        "nl:Een raket met een plat vinnetje bovenop, net als ら (ra). RAket → ra.",
+        "nl:Een raam met een gordijnroede erboven; het gordijn valt schuin naar beneden. RAam → ra.",
       ]],
-      ['リ', 'ri', [], [
-        'en:Two REEDs, just like hiragana り (ri). → ri.',
-        'en:Two strokes, the right one longer: RIvers flowing down. → ri.',
-        'nl:Twee rietstengels: RIEt → ri.',
+      ["リ", "ri", [], [
+        "nl:Twee rietstengels: RIEt → ri.",
+        "nl:Twee strepen, net als り (ri): de rechter is langer. → ri.",
+        "nl:Twee rivieren die naar beneden stromen, de rechter langer. RIvier → ri.",
       ]],
-      ['ル', 'ru', [], [
-        'en:Two ROOts splitting apart, the right one curling up. → ru.',
-        'en:A kangaROO\'s legs: one straight, one kicking. → ru.',
-        'nl:Twee benen van een roetsjbaan-glijder: ROETSJbaan → ru.',
+      ["ル", "ru", [], [
+        "nl:Twee benen van een roetsjbaan-glijder: ROETSJbaan → ru.",
+        "nl:Twee roeiriemen; de rechter tilt op uit het water. ROEien → ru.",
+        "nl:De poten van een kangoeroe: één recht, één trappend. KangoeROE → ru.",
       ]],
-      ['レ', 're', [], [
-        'en:A RElay baton being swung upward. → re.',
-        'en:A check mark: "REady!" → re.',
-        'nl:Een regenpijp die onderaan afbuigt: REgenpijp → re.',
+      ["レ", "re", [], [
+        "nl:Een regenpijp die onderaan afbuigt: REgenpijp → re.",
+        "nl:Een vinkje: alles is geregeld. geREgeld → re.",
+        "nl:Een hockeystick: recht naar beneden en dan omhoog. REchtsaf! → re.",
       ]],
-      ['ロ', 'ro', [], [
-        'en:A square ROom seen from above. → ro.',
-        'en:A ROBOt\'s square head. → ro.',
-        'nl:Een vierkant robothoofd: ROBot → ro.',
+      ["ロ", "ro", [], [
+        "nl:Een vierkant robothoofd: ROBot → ro.",
+        "nl:Een vierkante kamer van bovenaf: de rommelkamer. ROmmel → ro.",
+        "nl:Een rode postzegel: een simpel vierkantje. ROde → ro.",
       ]],
     ],
     w: [
-      ['ワ', 'wa', [], [
-        'en:A WAter bowl, tipped to the side. → wa.',
-        'en:Like hiragana わ (wa) without the left line: just the WAve. → wa.',
-        'nl:Een bak water van opzij: WAter → wa.',
+      ["ワ", "wa", [], [
+        "nl:Een bak water van opzij: WAter → wa.",
+        "nl:Net als わ (wa), zonder de linker streep: alleen de golf. → wa.",
+        "nl:Een wafelijzer dat openklapt. WAfel → wa.",
       ]],
-      ['ヲ', 'wo', ['o'], [
-        'en:Like ヨ (yo) with a tail kicking off the bottom: "WHOA!" (Usually pronounced "o".) → wo.',
-        'en:A ladder slipping out from under someone: "WOah!" → wo.',
-        'nl:Een kam met een staart: "Wo-ow, wat een kam!" → wo (meestal uitgesproken als "o").',
+      ["ヲ", "wo", ["o"], [
+        "nl:Een kam met een staart: \"Wo-ow, wat een kam!\" → wo (meestal uitgesproken als \"o\").",
+        "nl:Lijkt op ヨ (yo) met een staartje onderaan: 'Wow!' → wo (meestal uitgesproken als 'o').",
+        "nl:Een ladder die onder iemand wegschuift: 'Woah!' → wo (meestal uitgesproken als 'o').",
       ]],
-      ['ン', 'n', ['nn'], [
-        'en:A face winking: the dot on top is an eye, the long stroke sweeps UP from the bottom like シ (shi). → n.',
-        'en:ン vs ソ: ン (n) has one dot and a stroke sweeping UP from below; ソ (so) has both strokes falling DOWN. → n.',
-        'nl:Een knipogend gezichtje: "Nnn…" Eén stip, de streep gaat omhoog. → n.',
+      ["ン", "n", ["nn"], [
+        "nl:Een knipogend gezichtje: \"Nnn…\" Eén stip, de streep gaat omhoog. → n.",
+        "nl:ン vs ソ: ン (n) heeft één stip en een streep die van onder OMHOOG zwiept; bij ソ (so) vallen beide strepen naar BENEDEN. → n.",
+        "nl:De enige kana die alleen een medeklinker is: een stipje en een lange 'nnn' die omhoog loopt. → n.",
       ]],
     ],
   },
 };
 
-// Groups of kana that are easy to mix up. When a wrong answer happens to be the reading of a
-// lookalike, the quiz shows both side by side.
+// Groups of kana that are easy to mix up. Shown as 'easy to mix up with' links on each card.
 window.KANA_LOOKALIKES = [
-  ['シ', 'ツ'], ['ソ', 'ン'], ['シ', 'ン'], ['ツ', 'ソ'],
-  ['ぬ', 'め'], ['る', 'ろ'], ['ね', 'れ', 'わ'], ['は', 'ほ'], ['あ', 'お'],
-  ['き', 'さ'], ['ち', 'ら'], ['い', 'り'], ['こ', 'に'],
-  ['ク', 'タ', 'ケ', 'ワ'], ['ウ', 'ワ'], ['ス', 'ヌ'], ['ア', 'マ'], ['ヨ', 'ヲ'],
-  ['コ', 'ユ'], ['ロ', 'コ'], ['ノ', 'メ'], ['ナ', 'メ'],
+  ["シ", "ツ"], ["ソ", "ン"], ["シ", "ン"], ["ツ", "ソ"], ["ぬ", "め"], ["る", "ろ"], ["ね", "れ", "わ"], ["は", "ほ"], ["あ", "お"], ["き", "さ"], ["ち", "ら"], ["い", "り"], ["こ", "に"], ["ク", "タ", "ケ", "ワ"], ["ウ", "ワ"], ["ス", "ヌ"], ["ア", "マ"], ["ヨ", "ヲ"], ["コ", "ユ"], ["ロ", "コ"], ["ノ", "メ"], ["ナ", "メ"],
 ];

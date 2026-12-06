@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.2';
+  const VERSION = 'v0.3';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -64,8 +64,14 @@
     for (const item of ITEMS) {
       const p = store.picks[item.id];
       if (p === undefined || p === 3) continue;
-      const text = store.pickText[item.id];
-      if (text === undefined) { if (item.mnemonics[p]) store.pickText[item.id] = item.mnemonics[p].text; continue; }
+      let text = store.pickText[item.id];
+      if (text === undefined) {
+        // Saved by v0.1, which stored only the option number: look up what that number meant then.
+        const old = window.LEGACY_MNEMONICS_V1 && window.LEGACY_MNEMONICS_V1[item.id];
+        if (old && old[p] !== undefined) text = old[p];
+        else { if (item.mnemonics[p]) store.pickText[item.id] = item.mnemonics[p].text; continue; }
+        store.pickText[item.id] = text;
+      }
       if (item.mnemonics[p] && item.mnemonics[p].text === text) continue;
       const idx = item.mnemonics.findIndex(m => m.text === text);
       if (idx >= 0) store.picks[item.id] = idx;
@@ -82,6 +88,7 @@
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode etc. */ }
   }
+  save(); // keep what reconcilePicks fixed
 
   // The mnemonic the player chose for an item, or null.
   function chosen(item) {
@@ -96,7 +103,8 @@
   // ---------- helpers ----------
   const $ = sel => document.querySelector(sel);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const langPill = lang => `<span class="pill pill-${lang}">${LANG_NAME[lang]}</span>`;
+  // Language label: only shown for your own mnemonics and any non-Dutch ones (Dutch is the default).
+  const langPill = lang => lang === 'nl' ? '' : `<span class="pill pill-${lang}">${LANG_NAME[lang]}</span>`;
   const kanaLink = item => `<a class="kana-chip" href="#kana/${encodeURIComponent(item.id)}"><span class="k">${item.kana}</span>${item.romaji}</a>`;
 
   function show(id) {
@@ -139,7 +147,7 @@
       <div class="panels">
         <div class="panel">
           <h2><span class="step">1</span> Learn</h2>
-          <p class="muted">Every character has three mnemonics (English or Dutch). Choose the one that sticks, or write your own.</p>
+          <p class="muted">Every character has three Dutch mnemonics. Choose the one that sticks, or write your own.</p>
           ${progress}
           <a class="btn btn-secondary" href="#learn/hiragana">Open the learn section</a>
         </div>
@@ -266,6 +274,7 @@
         ${SCRIPTS.map(s => `<a class="tab ${s === script ? 'on' : ''}" href="#learn/${s}">${SCRIPT_NAME[s]}</a>`).join('')}
       </div>
       <p class="muted center">Tap a character to choose its mnemonic. <b>${n} / ${all.length}</b> chosen.</p>
+      <p class="muted center small sound-tip">Uitspraak-tip: Japanse <b>u</b> = 'oe', <b>i</b> = 'ie', <b>e</b> = 'e' als in 'bed', <b>shi</b> = 'sjie', <b>chi</b> = 'tsjie', <b>tsu</b> = 'tsoe', <b>y</b> = 'j'.</p>
       <div class="grid">
         ${rows.map(r => `<div class="grid-row">${r.map(i => i ? `
           <a class="cell ${chosen(i) ? 'picked' : ''}" href="#kana/${encodeURIComponent(i.id)}">

@@ -2,7 +2,7 @@
 
 Notes for Claude (or any AI assistant). The player brings the ideas, the assistant does the coding. Explain IT things in basic terms. Be a sparring partner: critical where it helps, never disagreeing just for the sake of it. Warm tone, humour welcome.
 
-Last updated: 2026-12-06 (v0.2)
+Last updated: 2026-12-06 (v0.3)
 
 ## Purpose
 
@@ -12,7 +12,7 @@ Language learning in general is the long-term idea (the repo is `language_practi
 
 ## What the player asked for (v0.1)
 
-- **Learn section**: every character has **three** mnemonics, in English or Dutch. The player picks the one that works best; the pick is saved. (Added by Claude, player hasn't objected: a fourth "write your own" option. Self-made mnemonics tend to stick best.)
+- **Learn section**: every character has **three** mnemonics. Since v0.3 **all Dutch** (player's first language; they always picked the Dutch one, which defeated the point of having three. A language switch was considered and rejected: double the writing for an option they wouldn't use). The player picks the one that works best; the pick is saved. (Added by Claude, player hasn't objected: a fourth "write your own" option. Self-made mnemonics tend to stick best.)
 - **Quiz**: show a kana, the player answers.
   - Right → show it's right and **move on automatically**.
   - Wrong → **don't** move on. Show the chosen mnemonic so they can study it; continue only when they press OK ("Got it").
@@ -25,7 +25,7 @@ Language learning in general is the long-term idea (the repo is `language_practi
 Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. Plain `<script>` files (not ES modules) so it also works when `index.html` is opened straight from disk.
 
 - `js/kana-data.js` — all 92 kana: `[kana, romaji, [other accepted spellings], [3 mnemonics]]`, grouped by script and row; `KANA_ROWS`; `KANA_LOOKALIKES` (groups that are easy to confuse).
-  - Mnemonics start with `en:` or `nl:`. Shape first, then the sound, ending in `→ romaji`. Where kana look alike, at least one mnemonic says how to tell them apart (シ/ツ, ソ/ン, ぬ/め, る/ろ, は/ほ…).
+  - Mnemonics start with `nl:` (`en:` still supported by the code). Mind Dutch spelling vs Japanese sounds: u = 'oe', i = 'ie', shi = 'sji', chi = 'tsji', tsu = 'tsoe', y = 'j' (so 'koe' fits ku, 'nu' does NOT fit nu). The learn grid shows this as a pronunciation tip. Language pills are only shown for non-Dutch and own mnemonics. Shape first, then the sound, ending in `→ romaji`. Where kana look alike, at least one mnemonic says how to tell them apart (シ/ツ, ソ/ン, ぬ/め, る/ろ, は/ほ…).
   - Accepted alternatives: shi/si, chi/ti, tsu/tu, fu/hu, wo/o, n/nn.
 - `js/scheduler.js` — pure logic (Node-loadable): weights, retries, answer checking.
   - Weight starts at 1; never-asked kana count as 3 so new ones show up early.
@@ -40,7 +40,7 @@ Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. P
   - Quiz setup on the home screen: scripts (hiragana/katakana/both) and rows. Default: hiragana vowels only. Starting small is deliberate.
   - Home shows "Trickiest so far" (kana with misses, by weight) and a two-click "Reset quiz stats" (mnemonic picks stay).
 - **Storage per site** (v0.2): main uses `kana-practice-v1`, preview `kana-practice-preview-v1` (both sites share one domain, so they'd otherwise share storage). On its first visit, preview starts from a copy of main's data.
-- **Picks survive mnemonic edits** (v0.2): a pick is stored as the option number plus that option's text (`pickText`). On load, if the text at that number changed, the pick is found again by its text; if the text is gone, it becomes the player's own mnemonic. So editing or reordering mnemonics in `kana-data.js` never silently changes someone's pick.
+- **Picks survive mnemonic edits** (v0.2): a pick is stored as the option number plus that option's text (`pickText`). On load, if the text at that number changed, the pick is found again by its text; if the text is gone, it becomes the player's own mnemonic. So editing or reordering mnemonics in `kana-data.js` never silently changes someone's pick. Picks saved by v0.1 have no text; `js/legacy-picks.js` holds the v0.1-v0.2 mnemonic lists to translate them (v0.3 replaced the English ones: an English pick becomes the player's own mnemonic).
 - **Backup file** (v0.2, `js/backup.js`): "Download backup" / "Load backup…" on the home screen. JSON with `format: "language-practice/kana-progress"`, `formatVersion: 1`. Keyed by the kana character, stores the picked mnemonic's TEXT (not its number), own mnemonics, stats and quiz settings. Loading matches picks by text; a text that no longer exists becomes an own mnemonic. **Future versions must keep loading formatVersion 1 files** (the player relies on this to avoid re-picking 92 times). Add fields freely; bump formatVersion only when old fields change meaning, and keep a converter for older files.
 - Font: Klee One (Google Fonts), a handwriting-style font, so kana look like the textbook shapes the mnemonics describe. Falls back to system Japanese fonts offline.
 

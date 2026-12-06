@@ -32,6 +32,12 @@ test('every kana has exactly three mnemonics, each en: or nl:, mentioning its re
     }
   }
 });
+test('all mnemonics are Dutch (v0.3) and every kana has three different ones', () => {
+  for (const i of items) {
+    assert.ok(i.mns.every(m => m.startsWith('nl:')), i.kana);
+    assert.strictEqual(new Set(i.mns).size, 3, i.kana);
+  }
+});
 test('no reading is accepted for two kana in the same script', () => {
   for (const script of ['hiragana', 'katakana']) {
     const seen = {};
