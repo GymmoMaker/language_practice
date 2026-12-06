@@ -651,6 +651,438 @@
   I['ん2'] = `
     <text x="40" y="940" font-size="900" font-family="Georgia, serif" fill="${C.green}" opacity=".16">h</text>|||${bubble(560, 60, 'Nnnee...', 56)}`;
 
+  // ======================= KATAKANA =======================
+  // ===== ア a =====
+  I['ア0'] = `
+    <path d="M700 130 Q960 60 980 260 Q860 400 640 470Z" fill="${C.gray}" opacity=".5"/>|||
+    ${line('M467 324 L181 895', C.brown, 26, 'opacity=".55"')}${bubble(-40, 420, 'Aaah!', 74)}`;
+  I['ア1'] = `
+    <path d="M110 140 Q400 60 700 180 Q560 330 640 470 Q400 420 110 470Z" fill="${C.red}" opacity=".4"/>|||
+    ${motion(-30, 160, 80, 0, 3, C.sky)}${bubble(600, 640, 'Aaah!', 70)}`;
+  I['ア2'] = `
+    <rect x="60" y="100" width="900" height="70" rx="30" fill="${C.brown}" opacity=".45"/>|||
+    ${dot(180, 930, 80, C.brown)}${dot(180, 950, 48, C.skin)}${dot(160, 930, 10, '#2b2622')}${dot(205, 930, 10, '#2b2622')}
+    ${label(700, 1030, 'aap', C.brown)}`;
+
+  // ===== イ i =====
+  I['イ0'] = `
+    <rect x="490" y="400" width="110" height="560" fill="${C.brown}" opacity=".45"/>|||
+    ${dot(860, 60, 110, C.green, 'opacity=".8"')}${dot(740, 20, 80, C.green, 'opacity=".8"')}${dot(950, 160, 70, C.green, 'opacity=".8"')}`;
+  I['イ1'] = `${head(900, 30, 60)}${bubble(-40, 640, 'Iiieh…', 60)}`;
+  I['イ2'] = `${bird(320, 400, 0.85, C.blue)}${bubble(-20, 100, 'piep-ie!', 56)}`;
+
+  // ===== ウ u =====
+  I['ウ0'] = `
+    <path d="M119 240 L886 240 L860 1000 L140 1000Z" fill="${C.orange}" opacity=".25"/>|||
+    ${line('M480 40 q-40 -60 0 -120 q40 -60 0 -120', C.gray, 12)}${dot(600, 520, 20, C.blue)}${dot(620, 620, 16, C.blue)}
+    ${bubble(-40, 640, 'Oei!', 70)}`;
+  I['ウ1'] = `
+    <rect x="100" y="230" width="800" height="680" rx="20" fill="none" stroke="${C.brown}" stroke-width="10" stroke-dasharray="26 18"/>|||
+    ${label(520, 1040, 'doos', C.brown)}`;
+  I['ウ2'] = `
+    <path d="M119 240 L886 240 L840 920 L160 920Z" fill="${C.sky}" opacity=".45"/>|||
+    ${line('M886 380 q140 20 120 200 q-20 140 -150 140', C.blue, 22)}
+    ${line('M380 140 q-40 -60 0 -120 M560 140 q-40 -60 0 -120', C.gray, 10)}${bubble(-40, 640, 'Oeh!', 70)}`;
+
+  // ===== エ e =====
+  I['エ0'] = `
+    ${[[60, 181], [900, 181], [40, 857], [950, 857]].map(([x, y]) => `<rect x="${x - 50}" y="${y - 120}" width="100" height="240" rx="20" fill="${C.gray}" stroke="#2b2622" stroke-width="6"/>`).join('')}
+    ${bubble(560, 440, 'Eh!', 74)}`;
+  I['エ1'] = `
+    <path d="M60 470 Q60 380 150 380 Q240 380 240 470Z" fill="${C.yellow}" stroke="#2b2622" stroke-width="6"/>${head(150, 520, 60)}
+    ${bubble(640, 380, 'Help!', 64)}`;
+  I['エ2'] = `
+    ${[300, 380, 460, 540, 620, 700].map(y => line(`M430 ${y} L610 ${y + 30}`, C.red, 14)).join('')}`;
+
+  // ===== オ o =====
+  I['オ0'] = `
+    ${head(524, -10, 56)}${line('M480 -60 q44 -30 88 0', C.gray, 14)}${line('M86 805 L0 980', C.brown, 18)}
+    ${bubble(640, 520, 'Oh!', 74)}`;
+  I['オ1'] = `
+    <circle cx="900" cy="290" r="60" fill="none" stroke="${C.red}" stroke-width="10" stroke-dasharray="18 14"/>
+    <path d="M200 700 Q100 900 300 940 Q500 960 700 820" fill="none" stroke="${C.red}" stroke-width="10" stroke-dasharray="22 16"/>
+    ${label(760, 1040, 'geen lus, geen stip', C.red, 48)}`;
+  I['オ2'] = `${head(524, -10, 56)}${motion(-40, 760, 80, -40, 3)}${bubble(640, 520, 'OH!', 74)}`;
+
+  // ===== カ ka =====
+  I['カ0'] = `
+    <path d="M780 300 L860 280 L950 300 L960 520 L770 520Z" fill="${C.green}" stroke="#2b2622" stroke-width="6" opacity=".9"/>`;
+  I['カ1'] = `
+    <path d="M920 160 L990 280" stroke="${C.red}" stroke-width="40" stroke-linecap="round" stroke-dasharray="10 30" fill="none"/>
+    ${label(820, 1040, 'geen streepje', C.red, 50)}`;
+  I['カ2'] = `
+    <path d="M200 760 L900 760 L900 1020 L200 1020Z" fill="${C.yellow}" opacity=".7" stroke="#2b2622" stroke-width="6"/>|||
+    ${dot(400, 860, 30, '#fff', 'opacity=".8"')}${dot(700, 900, 24, '#fff', 'opacity=".8"')}${label(560, 1060, 'kaas', C.brown)}`;
+
+  // ===== キ ki =====
+  I['キ0'] = `
+    ${dot(571, 960, 110, C.brown, 'opacity=".6"')}${dot(571, 960, 70, C.green, 'opacity=".6"')}
+    <ellipse cx="60" cy="400" rx="70" ry="34" fill="${C.green}"/><ellipse cx="960" cy="200" rx="70" ry="34" fill="${C.green}"/>`;
+  I['キ1'] = `
+    <path d="M571 924 Q520 1060 360 1000" fill="none" stroke="${C.red}" stroke-width="12" stroke-dasharray="22 16"/>${label(820, 1040, 'geen krul', C.red, 50)}`;
+  I['キ2'] = `
+    <path d="M240 60 L480 60 L440 -40 L280 -40Z" fill="${C.brown}" stroke="#2b2622" stroke-width="6"/>${head(357, 120, 56)}
+    ${line('M80 420 l-50 30 M80 420 l-60 -10 M940 220 l60 -20 M940 220 l50 40', C.yellow, 12)}`;
+
+  // ===== ク ku =====
+  I['ク0'] = `
+    <path d="M300 300 Q600 200 820 300 Q760 700 400 800 Q200 600 300 300Z" fill="${C.brown}" opacity=".3"/>|||
+    ${eye(420, 460, 24)}${eye(560, 440, 24)}<ellipse cx="490" cy="600" rx="80" ry="45" fill="${C.pink}" stroke="#2b2622" stroke-width="5"/>`;
+  I['ク1'] = `
+    <path d="M300 220 L600 40 L900 220Z" fill="${C.red}" opacity=".35" stroke="${C.red}" stroke-width="8"/>|||${bubble(560, 640, 'Koe-koek!', 52)}`;
+  I['ク2'] = `
+    <path d="M520 80 A420 420 0 1 1 120 360 L520 500Z" fill="${C.brown}" opacity=".35"/>|||
+    ${dot(600, 400, 26, '#5b3a22')}${dot(700, 700, 26, '#5b3a22')}${dot(460, 760, 22, '#5b3a22')}`;
+
+  // ===== ケ ke =====
+  I['ケ0'] = `${head(324, -20, 56)}${line('M276 905 L250 1040', C.brown, 18)}`;
+  I['ケ1'] = `
+    <text x="60" y="880" font-size="860" font-weight="300" font-family="system-ui" fill="${C.blue}" opacity=".16">K</text>|||${label(840, 120, 'K', C.blue, 90)}`;
+  I['ケ2'] = `
+    <ellipse cx="230" cy="960" rx="190" ry="70" fill="#2b2622" opacity=".85"/><ellipse cx="230" cy="950" rx="150" ry="45" fill="${C.gray}"/>`;
+
+  // ===== コ ko =====
+  I['コ0'] = `
+    <rect x="162" y="190" width="690" height="643" fill="${C.brown}" opacity=".3"/>|||
+    ${line('M420 190 L420 100 L600 100 L600 190', '#2b2622', 16)}
+    <circle cx="350" cy="500" r="50" fill="${C.yellow}"/><rect x="520" y="560" width="120" height="70" rx="10" fill="${C.green}" transform="rotate(-10 580 595)"/>`;
+  I['コ1'] = `${label(960, 520, '← vast', C.red, 54)}${line('M900 250 L900 780', C.red, 8, 'stroke-dasharray="16 12"')}`;
+  I['コ2'] = `
+    <rect x="162" y="190" width="690" height="643" fill="${C.sky}" opacity=".5"/>
+    ${line('M200 410 L830 410 M200 620 L830 620', C.gray, 8)}|||
+    <rect x="260" y="330" width="80" height="80" rx="10" fill="${C.red}"/>${dot(560, 560, 50, C.orange)}<rect x="660" y="520" width="60" height="100" rx="10" fill="${C.green}"/>`;
+
+  // ===== サ sa =====
+  I['サ0'] = `
+    <path d="M40 220 L960 220 L960 350 L40 350Z" fill="${C.gray}" opacity=".4"/>|||
+    ${line('M60 350 l25 40 l25 -40 l25 40 l25 -40 l25 40 l25 -40 l25 40 l25 -40', C.gray, 6)}
+    <rect x="940" y="180" width="90" height="200" rx="30" fill="${C.brown}"/>`;
+  I['サ1'] = `
+    <path d="M-20 200 Q500 140 1020 200 L1020 120 Q500 60 -20 120Z" fill="${C.red}" opacity=".7"/>|||${label(500, 1040, 'tempelpoort', C.red, 50)}`;
+  I['サ2'] = `
+    <rect x="30" y="240" width="940" height="80" rx="20" fill="${C.brown}" opacity=".5"/>|||
+    <path d="M160 240 L160 160 L260 160 L260 240Z" fill="#fff" stroke="#2b2622" stroke-width="6"/>${line('M260 180 q40 0 40 30 q0 20 -40 20', '#2b2622', 6)}`;
+
+  // ===== シ shi =====
+  I['シ1'] = `
+    ${line('M60 980 q40 -60 80 0 M150 1000 q40 -80 80 0', C.blue, 10)}${dot(120, 860, 16, C.blue)}${dot(220, 900, 12, C.blue)}
+    ${bubble(560, 760, 'Sjjj!', 70)}`;
+  I['シ2'] = `
+    ${line('M40 100 L40 560', C.red, 10)}${label(40, 50, 'links', C.red, 50)}
+    <path d="M560 760 L860 400" stroke="${C.red}" stroke-width="10" fill="none"/><path d="M860 400 L800 420 L850 460Z" fill="${C.red}"/>${label(600, 1000, 'omhoog!', C.red, 54)}`;
+  I['シ0'] = `
+    <circle cx="520" cy="500" r="480" fill="${C.yellow}" opacity=".4"/>|||${bubble(560, -60, 'Sjiek!', 64)}`;
+
+  // ===== ス su =====
+  I['ス0'] = `
+    <path d="M181 171 L800 157 Q600 600 86 886 L-40 1000 L60 1000 L800 157Z" fill="${C.red}" opacity=".15"/>|||
+    ${head(800, 80, 50)}${motion(130, 700, 80, -40, 3)}${bubble(-40, -80, 'Soeeef!', 58)}`;
+  I['ス1'] = `
+    <path d="M490 400 Q700 500 880 1000 L1040 900 Q900 500 600 300Z" fill="${C.red}" opacity=".5"/>|||
+    ${head(500, 60, 56)}${motion(-30, 400, 80, 0, 3)}${bubble(-30, 520, 'Soeper!', 56)}`;
+  I['ス2'] = `
+    ${line('M-40 40 L1040 40', C.brown, 18)}${line('M490 40 L490 157', C.gray, 6)}${motion(900, 700, 70, 60, 3)}`;
+
+  // ===== セ se =====
+  I['セ0'] = `
+    <rect x="30" y="300" width="960" height="100" rx="20" fill="${C.brown}" opacity=".35"/>|||
+    <path d="M560 400 L760 360 L720 640 L600 600Z" fill="#fff" stroke="${C.blue}" stroke-width="8" opacity=".9"/>`;
+  I['セ1'] = `${label(500, 1040, 'zoals せ, maar simpeler', C.blue, 46)}`;
+  I['セ2'] = `
+    <rect x="880" y="140" width="110" height="180" rx="18" fill="#2b2622" transform="rotate(20 935 230)"/><rect x="895" y="160" width="80" height="130" rx="10" fill="${C.sky}" transform="rotate(20 935 230)"/>
+    ${head(160, 120, 56)}${line('M130 150 Q160 175 190 150', '#2b2622', 6)}`;
+
+  // ===== ソ so =====
+  I['ソ0'] = `
+    ${[[200, 620], [320, 760], [600, 960], [850, 420]].map(([x, y]) => `<path d="M${x} ${y - 50} Q${x + 35} ${y} ${x} ${y + 20} Q${x - 35} ${y} ${x} ${y - 50}Z" fill="${C.blue}" opacity=".7"/>`).join('')}
+    <ellipse cx="400" cy="1000" rx="260" ry="40" fill="${C.sky}"/>${bubble(560, -60, 'Zo, nat!', 56)}`;
+  I['ソ1'] = `
+    <path d="M100 640 L560 640 L560 900 Q560 1040 380 1040 L140 1040 Q60 1040 80 900Z" fill="${C.red}" opacity=".3"/>|||
+    ${dot(900, 900, 80, C.blue, 'opacity=".7"')}${line('M840 870 Q900 840 960 900 M850 930 Q900 900 950 950', '#fff', 6)}`;
+  I['ソ2'] = `
+    <path d="M160 200 L320 460" stroke="${C.red}" stroke-width="10"/><path d="M320 460 L270 440 L320 410Z" fill="${C.red}"/>
+    <path d="M820 220 L380 820" stroke="${C.red}" stroke-width="10"/><path d="M380 820 L390 760 L430 790Z" fill="${C.red}"/>
+    ${label(700, 1040, 'beide omlaag', C.red, 52)}`;
+
+  // ===== タ ta =====
+  I['タ0'] = `
+    <path d="M200 900 L560 60 L960 380Z" fill="${C.pink}" opacity=".35"/>|||
+    <rect x="320" y="380" width="520" height="60" rx="20" fill="${C.gray}" opacity=".85" transform="rotate(40 580 410)"/>${label(780, 1040, 'taart', C.pink)}`;
+  I['タ1'] = `
+    <path d="M140 860 Q120 120 900 200 Q980 700 140 860Z" fill="${C.yellow}" opacity=".45"/>|||
+    ${dot(450, 520, 34, C.green)}${dot(580, 600, 30, C.red)}${dot(680, 680, 30, C.green)}`;
+  I['タ2'] = `
+    <path d="M120 300 L900 300 L860 940 L160 940Z" fill="${C.brown}" opacity=".35"/>|||
+    ${[0, 1, 2, 3, 4, 5].map(i => line(`M${400 + i * 65} ${445 + i * 55} l25 -25`, C.yellow, 10)).join('')}${label(500, 1040, 'tas', C.brown)}`;
+
+  // ===== チ chi =====
+  I['チ0'] = `${bird(520, 50, 0.8, C.yellow)}${bubble(-40, -100, 'Tjiep!', 70)}`;
+  I['チ1'] = `
+    <path d="M150 190 Q480 0 820 90 L805 160 Q480 80 162 240Z" fill="${C.yellow}" opacity=".8"/>|||
+    ${[[60, 419], [960, 419]].map(([x, y]) => [0, 60, 120, 180, 240, 300].map(a => dot(x + 45 * Math.cos(a * Math.PI / 180), y + 45 * Math.sin(a * Math.PI / 180), 32, C.pink)).join('') + dot(x, y, 32, C.pink)).join('')}
+    ${bubble(600, 620, 'Tsjie!', 64)}`;
+  I['チ2'] = `${bird(860, 330, 0.7, C.green)}${label(760, 1040, 'tjiftjaf', C.green, 54)}`;
+
+  // ===== ツ tsu =====
+  I['ツ0'] = `
+    <path d="M905 157 Q980 600 262 895 L1040 1040 L1040 157Z" fill="${C.sky}" opacity=".7"/>|||
+    ${[[960, 240], [1010, 320], [940, 380]].map(([x, y]) => dot(x, y, 26, '#fff', 'stroke="' + C.blue + '" stroke-width="5"')).join('')}`;
+  I['ツ1'] = `
+    ${label(320, 40, 'stipjes boven', C.red, 50)}
+    <path d="M850 260 L380 820" stroke="${C.red}" stroke-width="10"/><path d="M380 820 L390 760 L430 790Z" fill="${C.red}"/>${label(700, 1040, 'omlaag!', C.red, 54)}`;
+  I['ツ2'] = `
+    <rect x="60" y="80" width="520" height="440" rx="40" fill="none" stroke="${C.red}" stroke-width="8" stroke-dasharray="18 14"/>${label(320, 590, 'naast elkaar', C.red, 50)}`;
+
+  // ===== テ te =====
+  I['テ0'] = `
+    ${line('M500 133 L500 20', '#2b2622', 12)}${dot(500, 10, 26, C.red)}
+    ${line('M380 -20 q-40 40 0 80 M620 -20 q40 40 0 80 M320 -60 q-70 80 0 160 M680 -60 q70 80 0 160', C.gray, 8)}`;
+  I['テ1'] = `
+    ${line('M-40 300 Q100 250 195 133 M814 133 Q900 250 1040 300 M-40 450 L76 371 M910 371 L1040 450', C.gray, 6)}
+    ${dot(195, 133, 20, C.green)}${dot(814, 133, 20, C.green)}${bubble(600, 620, 'Hallo?', 60)}`;
+  I['テ2'] = `
+    <path d="M40 160 Q500 -120 960 160 Z" fill="${C.red}" opacity=".45"/>
+    ${[0, 1, 2, 3].map(i => `<path d="M${40 + i * 230} 160 q115 80 230 0" fill="#fff" opacity=".7"/>`).join('')}|||
+    <ellipse cx="300" cy="980" rx="250" ry="40" fill="${C.brown}" opacity=".6"/>`;
+
+  // ===== ト to =====
+  I['ト0'] = `
+    <path d="M220 90 L324 -60 L428 90Z" fill="${C.red}" stroke="#2b2622" stroke-width="6"/>
+    <path d="M848 614 L848 450 L1000 500 L848 560" fill="${C.yellow}" stroke="#2b2622" stroke-width="6"/>`;
+  I['ト1'] = `
+    ${[[150, C.red], [420, C.green], [690, C.blue]].map(([y, c]) => `<rect x="230" y="${y}" width="190" height="200" rx="20" fill="${c}" opacity=".35"/>${eye(290, y + 80, 16)}${eye(360, y + 80, 16)}`).join('')}|||${label(700, 1040, 'totempaal', C.brown, 54)}`;
+  I['ト2'] = `<path d="M780 640 L840 620 L910 640 L930 860 L760 860Z" fill="${C.blue}" stroke="#2b2622" stroke-width="6" opacity=".9"/>`;
+
+  // ===== ナ na =====
+  I['ナ0'] = `
+    <rect x="-40" y="540" width="1080" height="400" fill="${C.pink}" opacity=".25"/>|||
+    ${dot(519, 67, 22, '#fff', 'stroke="#2b2622" stroke-width="6"')}${line('M519 67 C750 -60 900 250 700 400 C560 520 760 700 980 640', C.red, 9)}`;
+  I['ナ1'] = `
+    <path d="M520 700 Q480 900 640 920 Q820 920 900 820" fill="none" stroke="${C.red}" stroke-width="10" stroke-dasharray="22 16"/>${label(760, 1040, 'geen knoop', C.red, 52)}`;
+  I['ナ2'] = `
+    ${label(519, -30, 'N', C.red, 70)}${label(-10, 420, 'W', C.gray, 60)}${label(1010, 420, 'O', C.gray, 60)}${label(160, 1050, 'Z', C.gray, 60)}
+    <circle cx="519" cy="420" r="460" fill="none" stroke="${C.gray}" stroke-width="6" stroke-dasharray="10 16"/>`;
+
+  // ===== ニ ni =====
+  I['ニ0'] = `
+    <ellipse cx="490" cy="210" rx="380" ry="120" fill="${C.skin}" opacity=".7"/>
+    <ellipse cx="520" cy="710" rx="460" ry="130" fill="${C.skin}" opacity=".7"/>|||${label(500, 1000, 'knieën', C.brown)}`;
+  I['ニ1'] = `${line('M60 100 L60 900', C.red, 12, 'stroke-dasharray="26 18"')}${label(500, 1000, 'zoals に zonder linkerstreep', C.red, 44)}`;
+  I['ニ2'] = `
+    ${line('M167 210 L167 320 M810 210 L810 320 M119 710 L119 820 M929 710 L929 820', C.gray, 16)}${label(500, 1000, 'nietjes', C.gray)}`;
+
+  // ===== ヌ nu =====
+  I['ヌ0'] = `
+    ${line('M80 -40 L560 600', C.brown, 18)}${line('M300 -60 L700 560', C.brown, 18)}
+    ${line('M300 900 q40 40 80 0 t80 0 t80 0 t80 0', C.yellow, 12)}`;
+  I['ヌ1'] = `
+    <g transform="translate(900 700) rotate(-30)">${dot(-40, 40, 40, 'none', 'stroke="' + C.red + '" stroke-width="12"')}${dot(40, 40, 40, 'none', 'stroke="' + C.red + '" stroke-width="12"')}${line('M-20 10 L60 -120 M20 10 L-60 -120', C.gray, 14)}</g>
+    ${label(500, 1040, 'doorgeknipt', C.red, 54)}`;
+  I['ヌ2'] = `${label(500, 1040, 'zoals ぬ, maar hoekig', C.blue, 46)}`;
+
+  // ===== ネ ne =====
+  I['ネ0'] = `
+    <circle cx="500" cy="480" r="470" fill="#fff" stroke="${C.red}" stroke-width="40"/>|||${label(500, 1040, 'NEE!', C.red, 70)}`;
+  I['ネ1'] = `
+    <ellipse cx="571" cy="40" rx="190" ry="70" fill="${C.brown}" opacity=".7"/>${bird(820, -40, 0.7, C.blue, true)}`;
+  I['ネ2'] = `
+    <path d="M300 820 L700 820 L640 1040 L360 1040Z" fill="none" stroke="${C.gray}" stroke-width="6"/>
+    ${line('M330 880 L670 880 M350 960 L650 960 M420 820 L440 1040 M560 820 L540 1040', C.gray, 4)}`;
+
+  // ===== ノ no =====
+  I['ノ0'] = `${bubble(-40, 100, 'NOOIT!', 74)}`;
+  I['ノ1'] = `<circle cx="500" cy="560" r="440" fill="none" stroke="${C.blue}" stroke-width="10" stroke-dasharray="26 18"/>${label(820, 1060, 'の zonder rondje', C.blue, 46)}`;
+  I['ノ2'] = `${motion(820, 500, 110, 130, 3)}${bubble(-40, 100, 'Nog één keer!', 52)}`;
+
+  // ===== ハ ha =====
+  I['ハ0'] = `
+    ${line('M-40 900 q60 -40 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0', C.blue, 12)}
+    <rect x="-40" y="900" width="1080" height="160" fill="${C.sky}" opacity=".7"/>`;
+  I['ハ1'] = `
+    <path d="M405 300 Q520 360 619 300 L860 820 Q500 960 120 820Z" fill="${C.pink}" opacity=".45"/>|||${bubble(600, -100, 'HA!', 84)}`;
+  I['ハ2'] = `${head(510, 0, 64)}${line('M510 64 L510 190 M510 110 L380 50 M510 110 L640 50', '#2b2622', 12)}${bubble(640, 380, 'HA HA!', 64)}`;
+
+  // ===== ヒ hi =====
+  I['ヒ1'] = `${head(219, 0, 56)}${bubble(460, 520, 'Hie hie!', 56)}`;
+  I['ヒ2'] = `
+    <path d="M120 860 L960 860 Q920 1060 540 1060 Q160 1060 120 860Z" fill="${C.orange}" opacity=".6"/>|||
+    ${line('M500 820 q-30 -50 0 -100 M640 820 q-30 -50 0 -100', C.gray, 8)}${bubble(460, 520, 'Hie, heet!', 54)}`;
+  I['ヒ0'] = `
+    <path d="M180 700 L180 960 L960 960 Q1000 900 960 860 L300 860 L300 700Z" fill="${C.brown}" opacity=".35"/>|||${label(560, 1050, 'hiel', C.brown)}`;
+
+  // ===== フ fu =====
+  I['フ0'] = `${line('M-60 400 Q100 360 160 440 M-60 500 Q80 470 140 540', C.sky, 10)}${bubble(-40, 600, 'Foe!', 74)}`;
+  I['フ1'] = `
+    <path d="M-40 1040 L500 120 L1040 1040Z" fill="${C.blue}" opacity=".2"/>
+    <path d="M400 290 L500 120 L600 290 L550 260 L500 300 L450 260Z" fill="#fff" stroke="${C.blue}" stroke-width="6"/>|||`;
+  I['フ2'] = `
+    <path d="M760 80 Q900 40 960 120 L960 220 L800 220Z" fill="${C.skin}" stroke="#2b2622" stroke-width="6"/>
+    ${dot(500, -40, 50, '#fff', 'stroke="#2b2622" stroke-width="7"')}${motion(600, 20, 80, 160, 3)}`;
+
+  // ===== ヘ he =====
+  I['ヘ0'] = `
+    <path d="M-40 1000 L67 600 Q200 320 352 267 Q560 400 948 814 L1040 1000Z" fill="${C.green}" opacity=".4"/>|||
+    ${line('M352 267 L352 120', C.brown, 18)}${dot(352, 80, 80, C.green)}`;
+  I['ヘ1'] = `${label(600, 160, '= へ', C.blue, 90)}${bubble(-40, 760, 'Hé!', 74)}`;
+  I['ヘ2'] = `
+    <path d="M150 640 L150 1000 L820 1000 L820 760" fill="${C.orange}" opacity=".3" stroke="${C.orange}" stroke-width="10"/>|||
+    <rect x="400" y="780" width="130" height="220" fill="${C.brown}" opacity=".8"/>${[150, 350, 550, 750].map(x => line(`M${x} 0 l-30 90`, C.blue, 8)).join('')}`;
+
+  // ===== ホ ho =====
+  I['ホ0'] = `
+    ${line('M-40 200 L119 281 M905 281 L1040 200 M-40 360 L119 281 M905 281 L1040 360', C.gray, 5)}
+    <path d="M820 520 L760 660 L830 660 L780 800" fill="none" stroke="${C.yellow}" stroke-width="16" stroke-linejoin="round"/>`;
+  I['ホ1'] = `
+    <path d="M500 40 L960 900 L40 900Z" fill="${C.green}" opacity=".35"/>|||
+    ${sparkle(488, 40, 60)}${dot(250, 650, 30, C.red)}${dot(780, 700, 30, C.blue)}${dot(600, 500, 26, C.yellow)}${bubble(560, 900, 'HO HO HO!', 50)}`;
+  I['ホ2'] = `
+    <path d="M370 40 L610 40 L570 -60 L410 -60Z" fill="${C.brown}" stroke="#2b2622" stroke-width="6"/>${head(488, 110, 50)}
+    <path d="M-40 1060 L-40 960 Q500 900 1040 960 L1040 1060Z" fill="${C.yellow}" opacity=".6"/>`;
+
+  // ===== マ ma =====
+  I['マ0'] = `
+    <path d="M60 140 L940 140 L480 660Z" fill="${C.red}" opacity=".2"/>|||
+    <path d="M900 700 l40 0 l0 120 q0 30 -20 30 q-20 0 -20 -30 l0 -90 M960 640 l0 180" fill="none" stroke="${C.gray}" stroke-width="10"/>
+    ${line('M40 60 q-30 -40 0 -80 M980 60 q30 -40 0 -80', C.gray, 8)}`;
+  I['マ1'] = `
+    <circle cx="960" cy="140" r="130" fill="${C.blue}" opacity=".35"/>|||${eye(960, 90, 26)}
+    ${line('M229 490 q60 -40 100 20 t100 20 t100 20', C.pink, 22)}`;
+  I['マ2'] = `
+    ${line('M895 205 L960 140 L1000 180', '#2b2622', 12)}
+    <path d="M150 220 L880 220 L520 640Z" fill="${C.green}" opacity=".3"/>|||`;
+
+  // ===== ミ mi =====
+  I['ミ0'] = `${label(110, 160, 'do', C.blue, 54)}${label(80, 440, 're', C.blue, 54)}${label(40, 760, 'MI', C.red, 70)}`;
+  I['ミ1'] = `
+    <g transform="translate(960 560)">${dot(0, 0, 60, C.orange)}${dot(-60, -70, 26, C.orange)}${dot(0, -95, 26, C.orange)}${dot(60, -70, 26, C.orange)}</g>
+    ${bubble(-40, 900, 'Miauw!', 60)}`;
+  I['ミ2'] = `
+    ${[[700, 180], [640, 450], [700, 800]].map(([x, y]) => [0, 1, 2].map(i => dot(x + i * 40, y + i * 10, 20 - i * 3, '#2b2622')).join('') + line(`M${x} ${y - 20} l-25 -50 M${x + 20} ${y - 20} l10 -55`, '#2b2622', 5)).join('')}`;
+
+  // ===== ム mu =====
+  I['ム0'] = `${head(500, 30, 56)}${line('M470 55 Q500 40 530 55', '#2b2622', 6)}${label(180, 40, 'zzz', C.blue, 60)}`;
+  I['ム1'] = `
+    <ellipse cx="850" cy="650" rx="150" ry="110" fill="${C.skin}" opacity=".8" stroke="#2b2622" stroke-width="6"/>|||
+    ${bubble(-40, 80, 'Sterk!', 64)}`;
+  I['ム2'] = `
+    <path d="M500 40 L880 260 L880 700 L500 920 L120 700 L120 260Z" fill="${C.gray}" opacity=".25" stroke="${C.gray}" stroke-width="8"/>|||
+    ${motion(-40, 880, 80, 0, 3)}`;
+
+  // ===== メ me =====
+  I['メ0'] = `
+    ${line('M814 133 L124 895', C.gray, 30, 'opacity=".5"')}${line('M200 230 L170 130 M243 230 L243 120 M290 230 L320 130', C.gray, 12)}`;
+  I['メ1'] = `
+    <rect x="20" y="20" width="960" height="960" rx="30" fill="${C.yellow}" opacity=".25"/>
+    ${line('M60 300 Q300 200 400 400 T700 700', C.brown, 6, 'stroke-dasharray="14 18"')}|||
+    <rect x="780" y="860" width="160" height="110" rx="14" fill="${C.brown}" stroke="#2b2622" stroke-width="6"/><rect x="845" y="900" width="30" height="30" fill="${C.yellow}"/>`;
+  I['メ2'] = `
+    <path d="M150 700 Q60 980 400 980 Q800 980 900 700" fill="none" stroke="${C.red}" stroke-width="10" stroke-dasharray="22 16"/>${label(500, 1060, 'geen boog', C.red, 52)}`;
+
+  // ===== モ mo =====
+  I['モ0'] = `
+    <path d="M857 162 L1000 20 L1040 80Z M929 448 L1060 560 L1000 600Z M214 162 L60 20 L20 80Z" fill="${C.blue}" opacity=".6"/>|||
+    ${dot(500, 305, 30, C.red)}`;
+  I['モ1'] = `${label(500, 1040, 'zoals も, hoekiger', C.blue, 48)}`;
+  I['モ2'] = `
+    <rect x="120" y="60" width="800" height="160" rx="20" fill="${C.pink}" opacity=".4"/>|||${label(520, 30, 'MOTEL', C.pink, 70)}${sparkle(960, 300, 30, C.pink)}`;
+
+  // ===== ヤ ya =====
+  I['ヤ0'] = `${head(257, 0, 56)}${line('M230 30 Q257 55 284 30', '#2b2622', 6)}${bubble(560, 620, 'Ja!', 84)}`;
+  I['ヤ1'] = `
+    <path d="M500 200 Q900 140 960 360 Q900 620 590 600 Q420 500 500 200Z" fill="${C.brown}" opacity=".35"/>|||${eye(700, 330, 24)}${eye(820, 320, 24)}`;
+  I['ヤ2'] = `
+    ${line('M924 210 L1000 420 L590 567', C.red, 6)}${dot(1000, 420, 28, C.gray)}${bubble(-40, 680, 'Ja, raak!', 54)}`;
+
+  // ===== ユ yu =====
+  I['ユ0'] = `
+    <rect x="71" y="186" width="760" height="620" fill="${C.brown}" opacity=".3"/>|||${bubble(-60, -80, 'Joe-hoe!', 56)}`;
+  I['ユ1'] = `
+    <rect x="40" y="760" width="920" height="80" rx="16" fill="${C.brown}" opacity=".45"/>|||
+    ${line('M140 840 L140 1000 M860 840 L860 1000', C.brown, 18)}${bubble(-40, 300, 'Joe, ga zitten!', 46)}`;
+  I['ユ2'] = `
+    ${head(120, 150, 58)}<path d="M70 140 Q120 60 170 140" fill="none" stroke="#2b2622" stroke-width="10"/>
+    <rect x="160" y="230" width="560" height="560" fill="#fff" opacity=".0"/>${label(500, 1040, 'judo', C.blue)}`;
+
+  // ===== ヨ yo =====
+  I['ヨ0'] = `
+    ${[162, 543, 852].map(y => line(`M148 ${y} L60 ${y}`, '#2b2622', 16)).join('')}<rect x="838" y="120" width="120" height="780" rx="40" fill="${C.pink}" opacity=".6"/>
+    ${bubble(240, 640, 'Jo!', 70)}`;
+  I['ヨ1'] = `
+    <text x="1000" y="900" font-size="1000" font-weight="300" font-family="system-ui" fill="${C.blue}" opacity=".16" transform="scale(-1 1) translate(-1100 0)">E</text>|||${label(500, 1050, 'E achterstevoren', C.blue, 48)}`;
+  I['ヨ2'] = `
+    <rect x="148" y="120" width="740" height="780" fill="${C.brown}" opacity=".25"/>|||
+    <rect x="250" y="390" width="140" height="150" fill="${C.red}"/><rect x="420" y="450" width="120" height="90" fill="${C.blue}"/><rect x="300" y="730" width="260" height="120" fill="${C.green}"/>`;
+
+  // ===== ラ ra =====
+  I['ラ0'] = `
+    <path d="M150 440 Q600 380 870 420 Q860 900 300 905 Q120 800 150 440Z" fill="${C.gray}" opacity=".45"/>|||
+    ${eye(560, 600, 24)}${dot(800, 520, 18, C.pink)}${line('M300 905 Q120 1000 40 900', C.pink, 12)}`;
+  I['ラ1'] = `
+    <path d="M150 420 Q600 360 870 420 Q860 900 300 905 Q120 800 150 420Z" fill="${C.red}" opacity=".3"/>|||
+    ${dot(580, 620, 60, C.sky, 'stroke="#2b2622" stroke-width="8"')}<path d="M300 920 q-60 60 -40 140 q60 -40 120 -60 q-50 -20 -80 -80Z" fill="${C.orange}"/>`;
+  I['ラ2'] = `
+    <rect x="160" y="420" width="700" height="520" fill="${C.sky}" opacity=".45" stroke="${C.blue}" stroke-width="8"/>
+    <path d="M871 405 Q600 700 300 905 L871 905Z" fill="${C.red}" opacity=".3"/>|||`;
+
+  // ===== リ ri =====
+  I['リ0'] = `
+    <rect x="200" y="20" width="60" height="140" rx="30" fill="${C.brown}"/><rect x="705" y="20" width="60" height="140" rx="30" fill="${C.brown}"/>
+    ${line('M-40 980 q60 -40 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0', C.blue, 12)}`;
+  I['リ1'] = `${label(500, 1050, 'zoals り: rechts langer', C.blue, 48)}`;
+  I['リ2'] = `
+    <path d="M150 119 L270 119 L280 600 L150 600Z" fill="${C.sky}" opacity=".7"/><path d="M680 119 L790 119 Q790 800 376 960 L300 860 Q680 700 680 119Z" fill="${C.sky}" opacity=".7"/>|||`;
+
+  // ===== ル ru =====
+  I['ル0'] = `
+    ${head(390, 0, 52)}<path d="M-40 1000 Q300 900 1040 520" fill="none" stroke="${C.gray}" stroke-width="10" opacity=".5"/>`;
+  I['ル1'] = `
+    ${line('M-40 960 q60 -40 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0', C.blue, 12)}
+    <path d="M520 120 L520 60 Q520 20 560 20 L700 20" fill="none" stroke="${C.brown}" stroke-width="16"/>`;
+  I['ル2'] = `
+    <path d="M200 160 Q400 -60 640 120 Q700 300 540 380 Q300 360 200 160Z" fill="${C.brown}" opacity=".4"/>|||${eye(500, 120, 20)}
+    ${motion(980, 460, 80, -40, 3)}`;
+
+  // ===== レ re =====
+  I['レ0'] = `
+    <rect x="180" y="40" width="130" height="860" rx="20" fill="${C.gray}" opacity=".35"/>|||
+    ${[[900, 520], [950, 600], [1000, 520]].map(([x, y]) => `<path d="M${x} ${y - 40} Q${x + 25} ${y} ${x} ${y + 15} Q${x - 25} ${y} ${x} ${y - 40}Z" fill="${C.blue}"/>`).join('')}`;
+  I['レ1'] = `<circle cx="520" cy="560" r="460" fill="${C.green}" opacity=".18"/>|||${label(700, 300, 'geregeld!', C.green, 60)}`;
+  I['レ2'] = `${dot(980, 300, 40, '#2b2622')}${motion(1000, 360, 70, -60, 3)}`;
+
+  // ===== ロ ro =====
+  I['ロ0'] = `
+    <rect x="133" y="171" width="738" height="715" fill="${C.gray}" opacity=".3"/>|||
+    ${eye(340, 420, 50)}${eye(660, 420, 50)}<rect x="320" y="640" width="360" height="70" rx="20" fill="${C.red}"/>
+    ${line('M500 171 L500 40', '#2b2622', 12)}${dot(500, 30, 30, C.red)}`;
+  I['ロ1'] = `
+    <rect x="133" y="171" width="738" height="715" fill="${C.yellow}" opacity=".2"/>|||
+    <rect x="240" y="300" width="160" height="120" fill="${C.brown}" transform="rotate(-8 320 360)"/>${dot(620, 520, 60, C.red)}<rect x="300" y="620" width="240" height="140" fill="${C.blue}" transform="rotate(10 420 690)"/>`;
+  I['ロ2'] = `
+    <rect x="133" y="171" width="738" height="715" fill="${C.red}" opacity=".35"/>|||
+    <rect x="100" y="140" width="800" height="780" fill="none" stroke="${C.red}" stroke-width="10" stroke-dasharray="10 14"/>`;
+
+  // ===== ワ wa =====
+  I['ワ0'] = `<path d="M150 200 L870 200 Q820 700 330 880 Q150 700 150 200Z" fill="${C.sky}" opacity=".7"/>|||`;
+  I['ワ1'] = `${line('M60 200 L60 700', C.red, 12, 'stroke-dasharray="26 18"')}${label(520, 1050, 'わ zonder linkerstreep', C.red, 46)}`;
+  I['ワ2'] = `
+    <path d="M150 200 L870 200 Q820 700 330 880 Q150 700 150 200Z" fill="${C.yellow}" opacity=".5"/>
+    ${[300, 450, 600].map(x => line(`M${x} 220 L${x - 80} 780`, '#fff', 10)).join('')}${[350, 500, 650].map(y => line(`M170 ${y} L820 ${y}`, '#fff', 10)).join('')}|||`;
+
+  // ===== ヲ wo =====
+  I['ヲ0'] = `
+    ${[157, 457].map(y => line(`M143 ${y} L60 ${y}`, '#2b2622', 16)).join('')}${bubble(560, 620, 'Wo-ow!', 60)}`;
+  I['ヲ1'] = `${line('M286 886 Q140 1000 40 920', C.red, 10, 'stroke-dasharray="18 14"')}${label(700, 1050, 'ヨ + staartje', C.red, 50)}${bubble(-40, 520, 'Wow!', 64)}`;
+  I['ヲ2'] = `
+    ${line('M80 100 L180 1000 M260 100 L360 1000', C.brown, 12)}${[250, 450, 650, 850].map(y => line(`M${90 + y * 0.11} ${y} L${270 + y * 0.11} ${y}`, C.brown, 10)).join('')}
+    ${head(700, 0, 50)}${bubble(560, 620, 'Woah!', 64)}`;
+
+  // ===== ン n =====
+  I['ン0'] = `<circle cx="520" cy="540" r="470" fill="${C.yellow}" opacity=".35"/>|||${bubble(-40, 880, 'Nnn...', 60)}`;
+  I['ン1'] = `
+    <path d="M300 880 L800 400" stroke="${C.red}" stroke-width="10"/><path d="M800 400 L740 420 L790 460Z" fill="${C.red}"/>
+    ${label(320, 80, 'één stip', C.red, 50)}${label(700, 1040, 'omhoog!', C.red, 54)}`;
+  I['ン2'] = `${label(560, 1040, 'alleen een medeklinker', C.blue, 46)}${bubble(560, 80, 'nnn', 70)}`;
+
   window.KANA_ILLUSTRATIONS = I;
 
   // Full SVG for one picture: the kana outline with the drawing on top. Anything before "|||"
