@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.4';
+  const VERSION = 'v0.5';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -109,6 +109,7 @@
     const svg = window.illustrationSVG ? window.illustrationSVG(item.id, i) : '';
     return svg ? `<span class="pic ${cls}">${svg}</span>` : '';
   };
+  const hasPics = item => [0, 1, 2].some(i => window.KANA_ILLUSTRATIONS && window.KANA_ILLUSTRATIONS[item.id + i]);
   const kanaLink = item => `<a class="kana-chip" href="#kana/${encodeURIComponent(item.id)}"><span class="k">${item.kana}</span>${item.romaji}</a>`;
 
   function show(id) {
@@ -309,11 +310,13 @@
         <a class="arrow" href="#kana/${encodeURIComponent(next.id)}" aria-label="Next">›</a>
       </div>
       <p class="muted center small">Pick the one that sticks best for you. Keys: 1–3 to pick, ← → to move.</p>
-      <div class="mnemonics">
+      <div class="mnemonics ${hasPics(item) ? 'cols' : ''}">
         ${item.mnemonics.map((m, i) => `
           <button class="mn ${pick === i ? 'picked' : ''}" data-pick="${i}">
             ${pic(item, i)}${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span>
           </button>`).join('')}
+      </div>
+      <div class="mnemonics own">
         <label class="mn mn-custom ${pick === 3 ? 'picked' : ''}">
           ${langPill('me')}
           <textarea id="custom" rows="2" placeholder="Or write your own…">${esc(store.custom[item.id] || '')}</textarea>
@@ -478,7 +481,7 @@
 
   function pickList(item) {
     const pick = store.picks[item.id];
-    return `<div class="mnemonics compact">${item.mnemonics.map((m, i) => `
+    return `<div class="mnemonics compact ${hasPics(item) ? 'cols' : ''}">${item.mnemonics.map((m, i) => `
       <button class="mn ${pick === i ? 'picked' : ''}" data-qpick="${i}">${pic(item, i)}${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span></button>`).join('')}
     </div>`;
   }
