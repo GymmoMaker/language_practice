@@ -2,7 +2,7 @@
 
 Notes for Claude (or any AI assistant). The player brings the ideas, the assistant does the coding. Explain IT things in basic terms. Be a sparring partner: critical where it helps, never disagreeing just for the sake of it. Warm tone, humour welcome.
 
-Last updated: 2026-12-06 (v0.1)
+Last updated: 2026-12-06 (v0.2)
 
 ## Purpose
 
@@ -39,6 +39,9 @@ Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. P
   - Wrong: red, the chosen mnemonic (or all three to pick from, if none chosen yet). If the typed answer is the reading of another kana in the same script, both are shown side by side with that kana's mnemonic. "Got it" is locked for 1.2 s so a stray Enter can't skip studying. You can switch mnemonics from there.
   - Quiz setup on the home screen: scripts (hiragana/katakana/both) and rows. Default: hiragana vowels only. Starting small is deliberate.
   - Home shows "Trickiest so far" (kana with misses, by weight) and a two-click "Reset quiz stats" (mnemonic picks stay).
+- **Storage per site** (v0.2): main uses `kana-practice-v1`, preview `kana-practice-preview-v1` (both sites share one domain, so they'd otherwise share storage). On its first visit, preview starts from a copy of main's data.
+- **Picks survive mnemonic edits** (v0.2): a pick is stored as the option number plus that option's text (`pickText`). On load, if the text at that number changed, the pick is found again by its text; if the text is gone, it becomes the player's own mnemonic. So editing or reordering mnemonics in `kana-data.js` never silently changes someone's pick.
+- **Backup file** (v0.2, `js/backup.js`): "Download backup" / "Load backup…" on the home screen. JSON with `format: "language-practice/kana-progress"`, `formatVersion: 1`. Keyed by the kana character, stores the picked mnemonic's TEXT (not its number), own mnemonics, stats and quiz settings. Loading matches picks by text; a text that no longer exists becomes an own mnemonic. **Future versions must keep loading formatVersion 1 files** (the player relies on this to avoid re-picking 92 times). Add fields freely; bump formatVersion only when old fields change meaning, and keep a converter for older files.
 - Font: Klee One (Google Fonts), a handwriting-style font, so kana look like the textbook shapes the mnemonics describe. Falls back to system Japanese fonts offline.
 
 ## Workflow

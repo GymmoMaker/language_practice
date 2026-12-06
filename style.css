@@ -224,3 +224,10 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; }
   .quiz-card.wrong { aspect-ratio: auto; padding: 10px 0; margin-bottom: 12px; }
   .quiz-card.wrong .q-kana { font-size: 4.5rem; }
 }
+
+/* ---------- backup ---------- */
+.backup { margin-top: 16px; }
+.backup .btn { margin-top: 0; }
+.row-btns.left { justify-content: flex-start; flex-wrap: wrap; margin-top: 10px; }
+#backup-msg.ok { color: var(--good); }
+#backup-msg.error { color: var(--bad); }

@@ -1,0 +1,98 @@
+// Backup file: export your picks + stats to a JSON file, and load it back (also into future versions).
+// Pure logic (no page access) so tests can run it in Node.
+//
+// Built to survive future versions:
+// - Kana are keyed by the character itself (あ, ア), never by a position in a list.
+// - The file stores the TEXT of the mnemonic you picked, not just "option 2". If a future
+//   version rewrites or reorders mnemonics, loading still finds your pick by its text; if the
+//   text no longer exists, it becomes your own mnemonic, so nothing you chose is ever lost.
+// - `format` + `formatVersion` say what the file is; new fields can be added later, and
+//   loaders ignore fields they don't know.
+(function (root) {
+  const FORMAT = 'language-practice/kana-progress';
+  const FORMAT_VERSION = 1;
+
+  function buildExport(store, items, appVersion, now) {
+    const kana = {};
+    for (const item of items) {
+      const entry = {};
+      const p = store.picks[item.id];
+      const custom = (store.custom[item.id] || '').trim();
+      if (p === 3 && custom) entry.picked = { own: true, text: custom };
+      else if (p !== undefined && p !== 3 && item.mnemonics[p]) {
+        entry.picked = { own: false, lang: item.mnemonics[p].lang, text: item.mnemonics[p].text };
+      }
+      if (custom) entry.ownMnemonic = custom;
+      const s = store.stats[item.id];
+      if (s && s.seen) entry.stats = { seen: s.seen, right: s.right, wrong: s.wrong, streak: s.streak, weight: round(s.w) };
+      if (Object.keys(entry).length) kana[item.id] = Object.assign({ script: item.script, romaji: item.romaji }, entry);
+    }
+    return {
+      format: FORMAT,
+      formatVersion: FORMAT_VERSION,
+      appVersion,
+      exportedAt: (now || new Date()).toISOString(),
+      note: 'Kana Practice backup. Load it with "Load backup" on the home screen.',
+      settings: { scripts: store.settings.scripts.slice(), rows: store.settings.rows.slice() },
+      kana,
+    };
+  }
+
+  const round = x => Math.round(x * 100) / 100;
+  const num = (x, min, max) => (typeof x === 'number' && isFinite(x) ? Math.min(max, Math.max(min, x)) : null);
+
+  // Reads a backup into the store. Returns a summary, or throws an Error with a readable message.
+  function applyImport(store, data, items, known) {
+    if (!data || typeof data !== 'object' || data.format !== FORMAT) {
+      throw new Error("This doesn't look like a Kana Practice backup file.");
+    }
+    if (typeof data.formatVersion !== 'number' || data.formatVersion > FORMAT_VERSION) {
+      throw new Error('This backup was made by a newer version of the app. Refresh the page and try again.');
+    }
+    const byId = {};
+    for (const i of items) byId[i.id] = i;
+    const sum = { picks: 0, own: 0, movedToOwn: 0, stats: 0, skipped: 0 };
+
+    for (const [id, e] of Object.entries(data.kana || {})) {
+      const item = byId[id];
+      if (!item || !e || typeof e !== 'object') { sum.skipped++; continue; }
+      if (typeof e.ownMnemonic === 'string' && e.ownMnemonic.trim()) store.custom[id] = e.ownMnemonic;
+      const pk = e.picked;
+      if (pk && typeof pk.text === 'string' && pk.text.trim()) {
+        if (pk.own) { store.custom[id] = pk.text; store.picks[id] = 3; sum.own++; }
+        else {
+          const idx = item.mnemonics.findIndex(m => m.text === pk.text);
+          if (idx >= 0) { store.picks[id] = idx; sum.picks++; }
+          else {
+            // That mnemonic was changed in this version: keep it as your own.
+            store.custom[id] = pk.text; store.picks[id] = 3; sum.movedToOwn++;
+          }
+        }
+      }
+      const s = e.stats;
+      if (s && typeof s === 'object') {
+        const seen = num(s.seen, 0, 1e7);
+        if (seen) {
+          store.stats[id] = {
+            w: num(s.weight, known.MIN_W, known.MAX_W) || known.MIN_W,
+            seen, right: num(s.right, 0, 1e7) || 0, wrong: num(s.wrong, 0, 1e7) || 0,
+            streak: num(s.streak, 0, 1e7) || 0, due: null, last: null,
+          };
+          sum.stats++;
+        }
+      }
+    }
+    const st = data.settings;
+    if (st && Array.isArray(st.scripts) && Array.isArray(st.rows)) {
+      const scripts = st.scripts.filter(x => known.scripts.includes(x));
+      const rows = st.rows.filter(x => known.rows.includes(x));
+      if (scripts.length) store.settings.scripts = scripts;
+      store.settings.rows = rows;
+    }
+    return sum;
+  }
+
+  const api = { buildExport, applyImport, FORMAT, FORMAT_VERSION };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Backup = api;
+})(typeof window !== 'undefined' ? window : globalThis);

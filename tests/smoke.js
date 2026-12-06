@@ -103,6 +103,27 @@ const { chromium } = require('playwright');
   await page.goto(url + '#');
   check(await page.locator('.tricky .kana-chip').count() > 0, 'trickiest list on home');
 
+  // backup: download, wipe, load
+  await page.goto(url + '#');
+  await page.waitForTimeout(150);
+  const [dl] = await Promise.all([page.waitForEvent('download'), click('#backup-download')]);
+  const file = path.join(require('os').tmpdir(), 'kana-backup-test.json');
+  await dl.saveAs(file);
+  const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+  check(saved.format === 'language-practice/kana-progress' && saved.kana['あ'].picked, 'backup file has the あ pick');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.waitForTimeout(150);
+  check((await page.textContent('.progress-num')) === '0 / 46', 'progress gone after wiping storage');
+  await page.setInputFiles('#backup-file', file);
+  await page.waitForTimeout(300);
+  check((await page.textContent('.progress-num')).startsWith('3 '), 'picks back after loading backup');
+  check((await page.textContent('#backup-msg')).startsWith('Loaded'), 'load message shown');
+  await shot('11-backup');
+  await page.setInputFiles('#backup-file', { name: 'nope.json', mimeType: 'application/json', buffer: Buffer.from('{"x":1}') });
+  await page.waitForTimeout(300);
+  check((await page.getAttribute('#backup-msg', 'class')).includes('error'), 'bad file gives an error message');
+
   // phone size
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url + '#learn/hiragana');

@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.1';
+  const VERSION = 'v0.2';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -34,14 +34,21 @@
   const inScript = script => ITEMS.filter(i => i.script === script);
 
   // ---------- storage ----------
-  const KEY = 'kana-practice-v1';
+  // The preview site gets its own storage, so testing a preview can never mess up main's progress.
+  // (Browsers share storage per domain, and main and preview live on the same domain.)
+  const IS_PREVIEW = /\/preview\//.test(location.pathname);
+  const MAIN_KEY = 'kana-practice-v1';
+  const KEY = IS_PREVIEW ? 'kana-practice-preview-v1' : MAIN_KEY;
   const defaults = () => ({
-    v: 1, picks: {}, custom: {}, stats: {}, turn: 0,
+    v: 1, picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0,
     settings: { scripts: ['hiragana'], rows: ['a'] },
   });
   function load() {
     try {
-      const d = JSON.parse(localStorage.getItem(KEY));
+      let raw = localStorage.getItem(KEY);
+      // First visit to preview: start from a copy of main's progress.
+      if (raw === null && IS_PREVIEW) raw = localStorage.getItem(MAIN_KEY);
+      const d = JSON.parse(raw);
       if (d && d.v === 1) {
         const base = defaults();
         return Object.assign(base, d, { settings: Object.assign(base.settings, d.settings) });
@@ -50,6 +57,28 @@
     return defaults();
   }
   const store = load();
+  // Picks are stored as "option 1/2/3" plus that option's text. If a new version rewrote or
+  // reordered the mnemonics, find the pick again by its text, or keep the old text as your own.
+  function reconcilePicks() {
+    store.pickText = store.pickText || {};
+    for (const item of ITEMS) {
+      const p = store.picks[item.id];
+      if (p === undefined || p === 3) continue;
+      const text = store.pickText[item.id];
+      if (text === undefined) { if (item.mnemonics[p]) store.pickText[item.id] = item.mnemonics[p].text; continue; }
+      if (item.mnemonics[p] && item.mnemonics[p].text === text) continue;
+      const idx = item.mnemonics.findIndex(m => m.text === text);
+      if (idx >= 0) store.picks[item.id] = idx;
+      else if (!(store.custom[item.id] || '').trim()) { store.custom[item.id] = text; store.picks[item.id] = 3; }
+      else { store.picks[item.id] = 3; }
+    }
+  }
+  reconcilePicks();
+  function setPickIndex(item, i) {
+    store.picks[item.id] = i;
+    if (i === 3) delete store.pickText[item.id];
+    else store.pickText[item.id] = item.mnemonics[i].text;
+  }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* private mode etc. */ }
   }
@@ -128,6 +157,16 @@
           <button class="btn btn-primary" id="start" ${pool.length ? '' : 'disabled'}>Start quiz</button>
         </div>
       </div>
+      <div class="panel backup">
+        <h2>Backup</h2>
+        <p class="muted small">Your picks and stats live in this browser only. Download a backup file to keep them safe or move them to another device; it also works with future versions of the app.</p>
+        <div class="row-btns left">
+          <button class="btn btn-secondary" id="backup-download">⬇ Download backup</button>
+          <button class="btn btn-ghost" id="backup-load">Load backup…</button>
+          <input type="file" id="backup-file" accept=".json,application/json" hidden>
+        </div>
+        <p class="small" id="backup-msg" role="status"></p>
+      </div>
       ${tricky.length ? `<div class="panel tricky"><h2>Trickiest so far</h2><div class="chips">${tricky.map(i => {
         const s = store.stats[i.id];
         return `<a class="kana-chip" href="#kana/${encodeURIComponent(i.id)}" title="${s.right} right, ${s.wrong} wrong"><span class="k">${i.kana}</span>${i.romaji}<span class="miss">${s.wrong}×</span></a>`;
@@ -153,11 +192,62 @@
       save(); renderHome();
     };
     $('#start').onclick = () => { location.hash = '#quiz'; };
+    $('#backup-download').onclick = downloadBackup;
+    $('#backup-load').onclick = () => $('#backup-file').click();
+    $('#backup-file').onchange = e => { const f = e.target.files[0]; if (f) loadBackup(f); };
     const reset = $('#reset-stats');
     if (reset) reset.onclick = () => {
       if (reset.dataset.armed) { store.stats = {}; store.turn = 0; save(); renderHome(); return; }
       reset.dataset.armed = '1'; reset.textContent = 'Click again to reset (your mnemonics stay)';
     };
+  }
+
+  // ---------- backup ----------
+  const BACKUP_KNOWN = { MIN_W: S.MIN_W, MAX_W: S.MAX_W, scripts: SCRIPTS, rows: ROWS.map(r => r[0]) };
+
+  function downloadBackup() {
+    const data = window.Backup.buildExport(store, ITEMS, VERSION);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `kana-practice-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    const n = Object.keys(data.kana).filter(k => data.kana[k].picked).length;
+    setBackupMsg(`Downloaded: ${n} picks saved in the file.`, false);
+  }
+
+  function loadBackup(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        const sum = window.Backup.applyImport(store, data, ITEMS, BACKUP_KNOWN);
+        for (const item of ITEMS) {
+          const p = store.picks[item.id];
+          if (p !== undefined && p !== 3) store.pickText[item.id] = item.mnemonics[p].text;
+          if (p === 3) delete store.pickText[item.id];
+        }
+        save();
+        const parts = [`${sum.picks + sum.own + sum.movedToOwn} picks`, `stats for ${sum.stats} kana`];
+        let msg = `Loaded ${parts.join(' and ')}.`;
+        if (sum.movedToOwn) msg += ` ${sum.movedToOwn} mnemonic(s) were changed in this version, so your old pick is kept as your own mnemonic.`;
+        renderHome();
+        setBackupMsg(msg, false);
+      } catch (e) {
+        setBackupMsg(e instanceof SyntaxError ? "Couldn't read that file: it isn't a valid backup." : e.message, true);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function setBackupMsg(text, isError) {
+    const el = $('#backup-msg');
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'small ' + (isError ? 'error' : 'ok');
   }
 
   // ---------- learn: grid ----------
@@ -225,7 +315,7 @@
     const ta = $('#custom');
     ta.oninput = () => {
       store.custom[item.id] = ta.value;
-      if (ta.value.trim()) store.picks[item.id] = 3;
+      if (ta.value.trim()) setPickIndex(item, 3);
       else if (store.picks[item.id] === 3) delete store.picks[item.id];
       save();
       $('#screen-card').querySelectorAll('.mn').forEach(el => el.classList.remove('picked'));
@@ -234,7 +324,7 @@
   }
 
   function setPick(item, i) {
-    store.picks[item.id] = i;
+    setPickIndex(item, i);
     save();
     $('#screen-card').querySelectorAll('.mn').forEach(el => {
       el.classList.toggle('picked', el.dataset.pick === String(i));
@@ -357,7 +447,7 @@
     $('#q-hint').hidden = true;
     $('#q-study').querySelectorAll('[data-qpick]').forEach(b => {
       b.onclick = () => {
-        store.picks[item.id] = Number(b.dataset.qpick);
+        setPickIndex(item, Number(b.dataset.qpick));
         save();
         showStudy(item, typed);
         enableOk(0);

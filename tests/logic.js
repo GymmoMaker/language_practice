@@ -94,5 +94,51 @@ test('weights stay within bounds', () => {
   for (let i = 0; i < 40; i++) s = S.record(s, true, i, 10, rng);
   assert.strictEqual(s.w, S.MIN_W);
 });
+// ---- backup file ----
+const B = require('../js/backup.js');
+const appItems = items.map(i => ({ id: i.kana, kana: i.kana, romaji: i.romaji, script: i.script, row: i.row,
+  mnemonics: i.mns.map(m => ({ lang: m.slice(0, 2), text: m.slice(3) })) }));
+const known = { MIN_W: S.MIN_W, MAX_W: S.MAX_W, scripts: ['hiragana', 'katakana'], rows: KANA_ROWS.map(r => r[0]) };
+const freshStore = () => ({ picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, settings: { scripts: ['hiragana'], rows: ['a'] } });
+
+test('backup: export then import gives the same picks, own mnemonics, stats and settings', () => {
+  const a = freshStore();
+  a.picks['あ'] = 1; a.picks['い'] = 3; a.custom['い'] = 'my eel'; a.custom['う'] = 'unpicked own';
+  a.picks['シ'] = 2;
+  a.stats['あ'] = { w: 5.123, seen: 4, right: 1, wrong: 3, streak: 0, due: 99, last: 98 };
+  a.settings = { scripts: ['hiragana', 'katakana'], rows: ['a', 'k'] };
+  const file = JSON.parse(JSON.stringify(B.buildExport(a, appItems, 'v0.2')));
+  const b = freshStore();
+  const sum = B.applyImport(b, file, appItems, known);
+  assert.deepStrictEqual(b.picks, a.picks);
+  assert.strictEqual(b.custom['い'], 'my eel'); assert.strictEqual(b.custom['う'], 'unpicked own');
+  assert.strictEqual(b.stats['あ'].wrong, 3); assert.strictEqual(b.stats['あ'].due, null);
+  assert.deepStrictEqual(b.settings, a.settings);
+  assert.strictEqual(sum.picks + sum.own, 3);
+});
+test('backup: a pick whose text changed in a new version becomes an own mnemonic', () => {
+  const a = freshStore(); a.picks['か'] = 0;
+  const file = B.buildExport(a, appItems, 'v0.2');
+  const newer = appItems.map(i => i.id === 'か' ? Object.assign({}, i, { mnemonics: [{ lang: 'en', text: 'brand new' }, ...i.mnemonics.slice(1)] }) : i);
+  const b = freshStore();
+  const sum = B.applyImport(b, file, newer, known);
+  assert.strictEqual(b.picks['か'], 3); assert.strictEqual(b.custom['か'], appItems.find(i => i.id === 'か').mnemonics[0].text);
+  assert.strictEqual(sum.movedToOwn, 1);
+});
+test('backup: reordered mnemonics are found by text', () => {
+  const a = freshStore(); a.picks['き'] = 2;
+  const file = B.buildExport(a, appItems, 'v0.2');
+  const newer = appItems.map(i => i.id === 'き' ? Object.assign({}, i, { mnemonics: i.mnemonics.slice().reverse() }) : i);
+  const b = freshStore(); B.applyImport(b, file, newer, known);
+  assert.strictEqual(b.picks['き'], 0);
+});
+test('backup: wrong or newer files are refused with a readable message', () => {
+  assert.throws(() => B.applyImport(freshStore(), { hello: 1 }, appItems, known), /doesn't look like/);
+  assert.throws(() => B.applyImport(freshStore(), { format: B.FORMAT, formatVersion: 99, kana: {} }, appItems, known), /newer version/);
+  const s = freshStore();
+  B.applyImport(s, { format: B.FORMAT, formatVersion: 1, kana: { 'X': {}, 'あ': { stats: { seen: 'lots', weight: 1e9 } } } }, appItems, known);
+  assert.deepStrictEqual(s.stats, {});
+});
+
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);
