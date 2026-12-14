@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.10';
+  const VERSION = 'v0.11';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -137,16 +137,38 @@
   };
 
   // The learn page shows the kana in every font, so the variety is never a surprise.
+  const VARIANTS = window.KANA_VARIANTS || {};
+  const PRINT_FONT = Fonts.FONTS.find(f => f.family === 'Noto Sans JP');
+
+  // "Two forms" for kana that look clearly different in print (き, さ, り, そ, ふ).
+  function variantBox(item, shownFont) {
+    const note = VARIANTS[item.kana];
+    if (!note) return '';
+    const ready = Fonts.available();
+    const hasPrint = ready.includes(PRINT_FONT);
+    // In the quiz: also show the font this card was in, if it's neither of the two.
+    const card = shownFont && shownFont !== Fonts.TEXTBOOK && shownFont !== PRINT_FONT && ready.includes(shownFont) ? shownFont : null;
+    return `<div class="variants">
+      <div class="variants-title">Twee vormen</div>
+      <div class="variants-pair">
+        <div><span class="k">${item.kana}</span><span class="muted small">met de hand</span></div>
+        ${hasPrint ? `<div><span class="k" style='font-family:${Fonts.css(PRINT_FONT)}'>${item.kana}</span><span class="muted small">gedrukt</span></div>` : ''}
+        ${card ? `<div class="this-card"><span class="k" style='font-family:${Fonts.css(card)}'>${item.kana}</span><span class="muted small">deze kaart</span></div>` : ''}
+      </div>
+      <p class="small">${esc(note)}</p>
+    </div>`;
+  }
+
   function fillWild(item) {
     const wild = $('#wild');
     if (!wild) return;
     const fonts = Fonts.available();
-    wild.innerHTML = fonts.length > 1
+    wild.innerHTML = variantBox(item) + (fonts.length > 1
       ? `<div class="field-label">In the wild</div>
          <p class="muted small wild-note">The same character in other fonts and handwriting. Hover or tap for the font's name.</p>
          <div class="wild-row">${fonts.map(f => `<div class="wild" title="${esc(f.family)} · ${esc(f.kind)}">
            <span class="k" style='font-family:${Fonts.css(f)}'>${item.kana}</span><span class="wild-kind">${esc(f.kind.split(' · ')[0])}</span></div>`).join('')}</div>`
-      : '';
+      : '');
   }
 
   // ---------- home: quiz setup ----------
@@ -319,7 +341,7 @@
       <div class="grid">
         ${rows.map(r => `<div class="grid-row">${r.map(i => i ? `
           <a class="cell ${chosen(i) ? 'picked' : ''}" href="#kana/${encodeURIComponent(i.id)}">
-            <span class="k">${i.kana}</span><span class="r">${i.romaji}</span>
+            <span class="k">${i.kana}</span><span class="r">${i.romaji}</span>${VARIANTS[i.kana] ? '<span class="two-forms" title="Ziet er gedrukt anders uit">2</span>' : ''}
           </a>` : '<span class="cell empty"></span>').join('')}</div>`).join('')}
       </div>`;
   }
@@ -446,7 +468,7 @@
     $('#q-card').className = 'quiz-card';
     $('#q-kana').textContent = BY_ID[id].kana;
     // Font for this card: textbook, or (with font variety on) a random print/handwriting/brush font.
-    quiz.font = Fonts.pickFont(store.settings.fonts || 'some', quiz.font && quiz.font.family);
+    quiz.font = Fonts.pickFont(store.settings.fonts || 'some', quiz.font && quiz.font.family, undefined, !!VARIANTS[BY_ID[id].kana]);
     $('#q-kana').style.fontFamily = Fonts.css(quiz.font);
     $('#q-kana').style.transform = Fonts.wobble(quiz.font);
     $('#q-font').textContent = '';
@@ -561,7 +583,7 @@
     $('#q-study').innerHTML = `
       <div class="study-head">It's <b>${item.romaji}</b>${t ? `, not “${esc(typed.trim())}”` : ''}.
         <button class="btn btn-ghost say" id="q-say" title="Hear it again" ${Voice.available() ? '' : 'hidden'}>🔊 Hear it</button></div>
-      ${quiz.font !== Fonts.TEXTBOOK ? `<div class="textbook-compare">
+      ${VARIANTS[item.kana] ? variantBox(item, quiz.font) : quiz.font !== Fonts.TEXTBOOK ? `<div class="textbook-compare">
         <span class="k" style='font-family:${Fonts.css(quiz.font)}'>${item.kana}</span><span class="arrow-eq">=</span><span class="k">${item.kana}</span>
         <span class="muted small">Same character, in the textbook shape your mnemonic describes.</span></div>` : ''}
       ${mnBlock}

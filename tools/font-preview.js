@@ -57,14 +57,13 @@ const slug = family => family.toLowerCase().replace(/ /g, '-');
   await page.screenshot({ path: path.join(out, 'fonts-sheet.png'), fullPage: true });
 
   // quiz cards with lots of variety
+  // set up the quiz like a player would: only the sa-row (さ has two forms), lots of variety
   await page.goto(url + '#');
-  await page.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem('kana-practice-v1')) || { settings: {} };
-    s.settings.fonts = 'lots'; s.settings.rows = ['a', 'k', 's']; s.settings.sound = false;
-    localStorage.setItem('kana-practice-v1', JSON.stringify(s));
-  });
-  await page.reload();
+  await page.reload();   // the sheet above replaced the page's content
   await page.waitForTimeout(300);
+  await page.click('[data-row="s"]');
+  await page.click('[data-row="a"]');
+  await page.click('[data-fonts="lots"]');
   await page.click('#start');
   await page.waitForFunction(() => window.Fonts.available().length > 1, null, { timeout: 30000 }).catch(() => {});
   for (let n = 0; n < 6; n++) {

@@ -525,3 +525,15 @@ window.KANA_DATA = {
 window.KANA_LOOKALIKES = [
   ["シ", "ツ"], ["ソ", "ン"], ["シ", "ン"], ["ツ", "ソ"], ["ぬ", "め"], ["る", "ろ"], ["ね", "れ", "わ"], ["は", "ほ"], ["あ", "お"], ["き", "さ"], ["ち", "ら"], ["い", "り"], ["こ", "に"], ["ク", "タ", "ケ", "ワ"], ["ウ", "ワ"], ["ス", "ヌ"], ["ア", "マ"], ["ヨ", "ヲ"], ["コ", "ユ"], ["ロ", "コ"], ["ノ", "メ"], ["ナ", "メ"],
 ];
+
+// Kana that look clearly different in print than in handwriting (v0.11).
+// Handwriting and textbooks lift the pen between strokes; most print fonts join them, a leftover from
+// brush writing, where the brush flows on to the next stroke. Both forms are correct.
+// Shown as "Twee vormen" on the learn page and in the quiz after a miss.
+window.KANA_VARIANTS = {
+  'き': 'Gedrukt zit de onderste boog vast aan de strepen erboven. Met de hand til je je pen op: de boog is een losse streep.',
+  'さ': 'Gedrukt loopt de schuine streep door in de onderste boog. Met de hand zijn het twee losse strepen, met een gaatje ertussen.',
+  'り': 'Gedrukt zijn de twee strepen vaak één doorlopende lijn. Met de hand zijn het twee losse strepen, de rechter langer.',
+  'そ': 'Gedrukt is het één zigzag-streep. Met de hand schrijven veel mensen bovenaan een los streepje, en dan de zigzag. Allebei goed.',
+  'ふ': 'Gedrukt zitten het bovenste streepje en de middelste haak vaak aan elkaar vast. Met de hand zijn het vier losse streepjes.',
+};

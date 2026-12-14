@@ -53,11 +53,13 @@
   //   some: about one card in three gets another font, the rest the textbook font
   //   lots: every card picks any font, the textbook one included
   // Never the same non-textbook font twice in a row.
-  function pickFont(mode, last, rng) {
+  // hasVariant: kana with a clearly different print form (き, さ…) get another font half the time
+  // in 'some' mode, so you meet that form more often.
+  function pickFont(mode, last, rng, hasVariant) {
     rng = rng || Math.random;
     const others = available().filter(f => f !== TEXTBOOK && f.family !== last);
     if (mode === 'textbook' || !others.length) return TEXTBOOK;
-    if (mode === 'some') return rng() < 0.35 ? others[Math.floor(rng() * others.length)] : TEXTBOOK;
+    if (mode === 'some') return rng() < (hasVariant ? 0.5 : 0.35) ? others[Math.floor(rng() * others.length)] : TEXTBOOK;
     const all = [TEXTBOOK, ...others];
     return all[Math.floor(rng() * all.length)];
   }

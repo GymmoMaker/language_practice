@@ -52,6 +52,17 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
   check(await page.locator('#screen-learn .cell.picked').count() === 3, 'three cells marked picked');
   await shot('3-grid');
 
+  // two forms (print vs handwriting)
+  await page.goto(url + '#learn/hiragana');
+  await page.waitForTimeout(150);
+  check(await page.locator('.cell .two-forms').count() === 5, 'five hiragana marked as having two forms');
+  await page.goto(url + '#kana/' + encodeURIComponent('さ'));
+  await page.waitForTimeout(150);
+  check(await page.isVisible('.variants'), 'さ shows "Twee vormen"');
+  await page.goto(url + '#kana/' + encodeURIComponent('あ'));
+  await page.waitForTimeout(150);
+  check(await page.locator('.variants').count() === 0, 'あ has no "Twee vormen"');
+
   // font style setting (fonts can't load in this test browser, so the quiz stays on the textbook font)
   await page.goto(url + '#');
   await page.waitForTimeout(150);
