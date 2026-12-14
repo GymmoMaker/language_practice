@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.15';
+  const VERSION = 'v0.16';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -452,7 +452,7 @@
         ${learnTabs(script)}
       </div>
       <p class="muted center">Tap a character to choose its mnemonic. <b>${n} / ${all.length}</b> chosen.</p>
-      <p class="muted center small sound-tip">Uitspraak-tip: Japanse <b>u</b> = 'oe', <b>i</b> = 'ie', <b>e</b> = 'e' als in 'bed', <b>shi</b> = 'sjie', <b>chi</b> = 'tsjie', <b>tsu</b> = 'tsoe', <b>y</b> = 'j'.</p>
+      <p class="muted center small sound-tip">Uitspraak-tip: Japanse <b>u</b> = 'oe', <b>i</b> = 'ie', <b>e</b> = 'e' als in 'bed', <b>shi</b> = 'sjie', <b>chi</b> = 'tsjie', <b>tsu</b> = 'tsoe', <b>y</b> = 'j'. Een i of u tussen k, s, t, h of p wordt vaak gefluisterd: つき klinkt als 'ts(u)ki'.</p>
       <div class="grid">
         ${rows.map(r => `<div class="grid-row">${r.map(i => i ? `
           <a class="cell ${chosen(i) ? 'picked' : ''}" href="#kana/${encodeURIComponent(i.id)}">
@@ -536,6 +536,19 @@
 
   const WORD_PAUSE = 1600;   // words: a bit longer, so you can read the meaning
   const WORD_VOICE_MAX = 4000;
+  const WHISPER_EXTRA = 900;   // a whisper tip to read: the green pause is this much longer
+
+  // Whispered vowels (v0.16): つき sounds like "ts(u)ki". Explained right under the answer.
+  const WHISPER_WHY = "Tussen twee 'stemloze' medeklinkers (k, s, t, h, p: waarbij je stembanden niet trillen) wordt een i of u in het Japans meestal gefluisterd. Je typt hem gewoon wel.";
+  function whisperTip(items) {
+    const idx = S.whispered(items);
+    if (!idx.length) return '';
+    const spoken = items.map((it, i) => idx.includes(i) ? it.romaji.replace(/[iu]$/, '($&)') : it.romaji).join('');
+    const which = idx.length === 1
+      ? `de ${items[idx[0]].romaji.slice(-1)} van ${items[idx[0]].kana} wordt gefluisterd`
+      : 'de klinkers tussen haakjes worden gefluisterd';
+    return `<div class="whisper" title="${WHISPER_WHY}">🤫 Klinkt als <b>${spoken}</b>: ${which}.</div>`;
+  }
 
   function startQuiz() {
     const pool = poolFromSettings();
@@ -550,6 +563,7 @@
       <div class="quiz-card" id="q-card">
         <div class="q-kana" id="q-box"><span class="q-glyph" id="q-kana"></span></div>
         <div class="q-reveal" id="q-reveal"></div>
+        <div id="q-whisper"></div>
         <div class="q-font muted small" id="q-font"></div>
       </div>
       <form id="q-form" class="q-form" autocomplete="off">
@@ -601,6 +615,7 @@
     $('#q-kana').style.transform = Fonts.wobble(quiz.font);
     $('#q-font').textContent = '';
     $('#q-reveal').textContent = '';
+    $('#q-whisper').innerHTML = '';
     $('#q-study').hidden = true;
     $('#q-form').hidden = false;
     $('#q-hint').hidden = false;
@@ -656,6 +671,8 @@
     $('#q-reveal').innerHTML = word
       ? `${word.romaji} <span class="q-nl">${esc(word.nl)}</span>`
       : items[0].romaji;
+    const tip = word ? whisperTip(items) : '';
+    $('#q-whisper').innerHTML = tip;
     if (quiz.font !== Fonts.TEXTBOOK) $('#q-font').textContent = `${quiz.font.family} · ${quiz.font.kind}`;
     if (r.results.every(x => x === 'right')) {
       quiz.correct += 1;
@@ -665,7 +682,7 @@
       $('#q-card').className = 'quiz-card right';
       updateScore();
       // Move on after a short pause, or, with sound on, once the voice has finished (plus a short breath).
-      const pause = word ? WORD_PAUSE : RIGHT_PAUSE;
+      const pause = (word ? WORD_PAUSE : RIGHT_PAUSE) + (tip ? WHISPER_EXTRA : 0);
       const started = Date.now();
       const next = () => { if (quiz && quiz.phase === 'right' && quiz.card === card) nextCard(); };
       const speaking = say(card, () => {
@@ -673,7 +690,7 @@
         clearTimeout(quiz.timer);
         quiz.timer = setTimeout(next, Math.max(AFTER_VOICE, pause - (Date.now() - started)));
       });
-      quiz.timer = setTimeout(next, speaking ? (word ? WORD_VOICE_MAX : VOICE_MAX) : pause);
+      quiz.timer = setTimeout(next, speaking ? (word ? WORD_VOICE_MAX : VOICE_MAX) + (tip ? WHISPER_EXTRA : 0) : pause);
     } else {
       quiz.streak = 0;
       quiz.phase = 'wrong';

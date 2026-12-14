@@ -188,6 +188,23 @@
     return options[options.length - 1];
   }
 
+  // Whispered vowels (v0.16): in standard Japanese an i or u between two "voiceless" consonants
+  // (k, s, sh, t, ch, ts, h, f, p: the ones where your vocal cords don't buzz) is usually whispered:
+  // つき sounds like "ts(u)ki", ひと like "h(i)to". Returns the positions of those kana in a word.
+  // Kept to the safe core of the rule: word-final vowels (です → "des(u)") aren't marked, because for
+  // ordinary words that depends on the sentence, and real speech has exceptions (pitch, fast speech).
+  const VOICELESS_IU = /^(k|s|sh|ch|ts|h|f|p)[iu]$/;
+  const VOICELESS_START = /^(k|s|sh|t|ch|ts|h|f|p)/;
+  function whispered(items) {
+    const out = [];
+    for (let i = 0; i < items.length - 1; i++) {
+      // Two in a row (きく before a k…): usually only the first is whispered.
+      if (out.includes(i - 1)) continue;
+      if (VOICELESS_IU.test(items[i].romaji) && VOICELESS_START.test(items[i + 1].romaji)) out.push(i);
+    }
+    return out;
+  }
+
   // Small seeded random generator for tests (mulberry32).
   function seeded(seed) {
     let a = seed >>> 0;
@@ -204,7 +221,7 @@
   // answered right enough times is no longer tricky.
   const isTricky = stat => !!stat && stat.wrong > 0 && stat.w > MIN_W;
 
-  const api = { newStat, record, pick, isCorrect, judgeTyping, judgeWord, finishWord, wordsInPool, pickWord,
+  const api = { newStat, record, pick, isCorrect, judgeTyping, judgeWord, finishWord, wordsInPool, pickWord, whispered,
     normalise, seeded, weightOf, isTricky,
     MIN_W, MAX_W, UNSEEN_W, BACK_TO_NORMAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

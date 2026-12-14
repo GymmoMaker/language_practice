@@ -334,5 +334,24 @@ test('marks: typing the base reading for a marked kana is wrong, and shows what 
   assert.deepStrictEqual(S.judgeWord([BYK['ぱ'], BYK['ん']], 'pan', READINGS).results, ['right', 'right']);
 });
 
+// ---------- whispered vowels (v0.16) ----------
+test('whispered: the classic examples', () => {
+  const w = word => S.whispered(wordItems(word));
+  assert.deepStrictEqual(w('つき'), [0]);      // ts(u)ki
+  assert.deepStrictEqual(w('ひと'), [0]);      // h(i)to
+  assert.deepStrictEqual(w('した'), [0]);      // sh(i)ta
+  assert.deepStrictEqual(w('すき'), [0]);      // s(u)ki
+  assert.deepStrictEqual(w('ちかてつ'), [0]);  // ch(i)katetsu
+  assert.deepStrictEqual(w('くすり'), [0]);    // k(u)suri
+});
+test('whispered: not next to voiced sounds, not at the end of a word', () => {
+  for (const word of ['いす', 'くに', 'つづく', 'みず', 'ふね', 'しま', 'あき', 'じかん'])
+    assert.deepStrictEqual(S.whispered(wordItems(word)), [], word);
+  assert.deepStrictEqual(S.whispered(wordItems('すし')), [0]);   // s(u)shi: su between s and sh
+});
+test('whispered: two candidates in a row, only the first', () => {
+  assert.deepStrictEqual(S.whispered(wordItems('ききち')), [0]);  // made-up, just the rule
+});
+
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);

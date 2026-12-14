@@ -395,6 +395,36 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
     await p4.close();
   }
 
+  // whispered vowels (v0.16): force the word つき and answer it
+  {
+    const p5 = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    p5.on('pageerror', e => errors.push(e.message));
+    await p5.goto(url + '#');
+    await p5.evaluate(() => localStorage.clear());
+    await p5.evaluate(() => { localStorage.setItem('kana-practice-v1', JSON.stringify({ v: 1, settings: { scripts: ['hiragana'], rows: ['a', 'k', 't'], cards: 'words' } })); });
+    await p5.reload();
+    await p5.goto(url + '#quiz');
+    await p5.waitForTimeout(150);
+    const force = word => p5.evaluate(w => {
+      const q = window.__kana.quiz, B = window.__kana.BY_ID;
+      q.card = { items: [...w].map(k => B[k]), word: { text: w, nl: 'maan', romaji: [...w].map(k => B[k].romaji).join(''), ids: [...w] } };
+      document.getElementById('q-kana').innerHTML = q.card.items.map(i => `<span class="q-ch">${i.kana}</span>`).join('');
+    }, word);
+    await force('つき');
+    await p5.type('#q-input', 'tsuki');
+    await p5.waitForTimeout(50);
+    check((await p5.textContent('#q-whisper')).includes('ts(u)ki'), 'つき shows the whisper tip ts(u)ki');
+    if (shots) await p5.screenshot({ path: path.join(shots, '24-whisper.png') });
+    await p5.waitForTimeout(1200);
+    check(await p5.isVisible('.quiz-card.right'), 'green pause is longer when there is a tip to read');
+    await p5.waitForTimeout(1500);
+    await force('いけ');
+    await p5.type('#q-input', 'ike');
+    await p5.waitForTimeout(50);
+    check((await p5.textContent('#q-whisper')) === '', 'no tip for いけ');
+    await p5.close();
+  }
+
   await browser.close();
   if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
   console.log('smoke test passed');
