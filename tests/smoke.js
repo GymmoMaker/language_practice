@@ -141,6 +141,24 @@ const { chromium } = require('playwright');
   await page.goto(url + '#quiz');
   await shot('9-phone-quiz');
 
+  // the main site has no preview badge; a copy inside a /preview/ folder does
+  check(await page.locator('.preview-badge').count() === 0, 'no PREVIEW badge on main');
+  {
+    const fs = require('fs');
+    const dir = path.join(require('os').tmpdir(), 'kana-site', 'preview');
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    for (const f of ['index.html', 'style.css', 'js']) fs.cpSync(path.resolve(__dirname, '..', f), path.join(dir, f), { recursive: true });
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto('file://' + path.join(dir, 'index.html') + '#');
+    await page.waitForTimeout(150);
+    check(await page.isVisible('.preview-badge'), 'PREVIEW badge on the preview site');
+    check((await page.title()).startsWith('PREVIEW'), 'PREVIEW in the tab title');
+    await shot('12-preview-badge');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot('13-preview-badge-phone');
+  }
+
   await browser.close();
   if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
   console.log('smoke test passed');

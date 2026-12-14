@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.8';
+  const VERSION = 'v0.8.1';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -581,6 +581,13 @@
   }
   window.addEventListener('hashchange', route);
   $('#version').textContent = `Kana Practice ${VERSION}`;
+  // A loud label on the preview site only, so it's obvious which of the two you're testing.
+  if (IS_PREVIEW) {
+    document.body.classList.add('is-preview');
+    $('.brand').insertAdjacentHTML('afterend', '<span class="preview-badge" title="Test version. Your progress here is kept separately from the main site.">PREVIEW</span>');
+    document.title = 'PREVIEW · ' + document.title;
+    $('#version').textContent += ' (preview)';
+  }
   route();
 
   // For tests.

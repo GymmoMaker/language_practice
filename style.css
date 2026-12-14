@@ -49,6 +49,12 @@ h1, h2, h3 { line-height: 1.2; margin: 0 0 .5em; }
   background: var(--accent); color: #fff; font-family: var(--kana-font); font-size: 1.2rem;
 }
 .topbar nav { display: flex; gap: 4px; }
+/* Preview site only: a striped warning-tape line on top and a badge next to the name */
+body.is-preview { border-top: 6px solid transparent; border-image: repeating-linear-gradient(-45deg, #f2b705 0 12px, #2b2622 12px 24px) 6; }
+.preview-badge {
+  margin-right: auto; margin-left: 10px; padding: 3px 10px; border-radius: 999px;
+  background: #f2b705; color: #2b2622; font-weight: 800; font-size: .75rem; letter-spacing: .08em;
+}
 .topbar nav a { text-decoration: none; padding: 6px 12px; border-radius: 999px; color: var(--muted); font-weight: 600; }
 .topbar nav a.active { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
 .footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 12px; }
