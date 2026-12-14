@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.17';
+  const VERSION = 'v0.18';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -71,8 +71,8 @@
   const MAIN_KEY = 'kana-practice-v1';
   const KEY = IS_PREVIEW ? 'kana-practice-preview-v1' : MAIN_KEY;
   const defaults = () => ({
-    v: 1, picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0,
-    settings: { scripts: ['hiragana'], rows: ['a'], sound: true, fonts: 'some', cards: 'words' },
+    v: 1, picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, vocab: {}, vocabOwn: {},
+    settings: { scripts: ['hiragana'], rows: ['a'], sound: true, fonts: 'some', cards: 'words', vocabNew: 10 },
   });
   function load() {
     try {
@@ -149,8 +149,9 @@
     document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; });
     document.querySelectorAll('[data-nav]').forEach(a => {
       const nav = a.dataset.nav;
+      const vocab = id.startsWith('screen-vocab');
       a.classList.toggle('active', (nav === 'learn' && (id === 'screen-learn' || id === 'screen-card')) ||
-        (nav === 'home' && id !== 'screen-learn' && id !== 'screen-card'));
+        (nav === 'vocab' && vocab) || (nav === 'home' && !vocab && id !== 'screen-learn' && id !== 'screen-card'));
     });
     window.scrollTo(0, 0);
   }
@@ -972,6 +973,8 @@
       startQuiz();
       show('screen-quiz');
       $('#q-input') && $('#q-input').focus();
+    } else if (h.startsWith('#vocab')) {
+      show(Vocab.route(h));
     } else if (h === '#summary') {
       renderSummary();
       show('screen-summary');
@@ -989,6 +992,14 @@
     document.title = 'PREVIEW · ' + document.title;
     $('#version').textContent += ' (preview)';
   }
+  // Vocabulary (v0.18): its own module, js/vocab.js.
+  Vocab.init({
+    store, save, $, esc, S, BY_ID, ALL_READINGS,
+    voiceOK: () => Voice.available(),
+    // force: the 🔊 button works even with sound muted
+    speak: (text, onEnd, force) => (force || soundOn()) && Voice.speak(text, onEnd, true),
+  });
+
   route();
 
   // For tests.

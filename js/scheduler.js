@@ -132,7 +132,17 @@
         else { results.push('wrong'); parts.push(''); }
         continue;
       }
-      const hit = mine.filter(r => rest.startsWith(r)).sort((a, b) => b.length - a.length)[0];
+      let hit = mine.filter(r => rest.startsWith(r)).sort((a, b) => b.length - a.length)[0];
+      // ん + な-row (こんにちは, v0.18): "konnichiwa" is ko-n-ni-chi-wa. Longest-first would read "nn" as
+      // ん and leave "ichiwa" for に. So take a shorter spelling when only that lets the next kana fit.
+      const nxt = items[i + 1];
+      if (hit && nxt && !nxt.rule) {
+        const nextFits = r => [nxt.romaji, ...nxt.alts].some(x => rest.slice(r.length).startsWith(x));
+        if (!nextFits(hit)) {
+          const shorter = mine.filter(r => r.length < hit.length && rest.startsWith(r) && nextFits(r)).sort((a, b) => b.length - a.length)[0];
+          if (shorter) hit = shorter;
+        }
+      }
       // Long ー (v0.17): the vowel again (or "-"). Not typed → missed, again without eating letters.
       if (item.zero && !hit) { results.push('wrong'); parts.push(''); continue; }
       if (hit) {

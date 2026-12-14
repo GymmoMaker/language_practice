@@ -161,14 +161,14 @@ const B = require('../js/backup.js');
 const appItems = items.map(i => ({ id: i.kana, kana: i.kana, romaji: i.romaji, script: i.script, row: i.row,
   mnemonics: i.mns.map(m => ({ lang: m.slice(0, 2), text: m.slice(3) })) }));
 const known = { MIN_W: S.MIN_W, MAX_W: S.MAX_W, scripts: ['hiragana', 'katakana'], rows: KANA_ROWS.map(r => r[0]) };
-const freshStore = () => ({ picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, settings: { scripts: ['hiragana'], rows: ['a'], cards: 'words' } });
+const freshStore = () => ({ picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, settings: { scripts: ['hiragana'], rows: ['a'], cards: 'words', vocabNew: 10 }, vocab: {}, vocabOwn: {} });
 
 test('backup: export then import gives the same picks, own mnemonics, stats and settings', () => {
   const a = freshStore();
   a.picks['あ'] = 1; a.picks['い'] = 3; a.custom['い'] = 'my eel'; a.custom['う'] = 'unpicked own';
   a.picks['シ'] = 2;
   a.stats['あ'] = { w: 5.123, seen: 4, right: 1, wrong: 3, streak: 0, due: 99, last: 98 };
-  a.settings = { scripts: ['hiragana', 'katakana'], rows: ['a', 'k'], cards: 'single' };
+  a.settings = { scripts: ['hiragana', 'katakana'], rows: ['a', 'k'], cards: 'single', vocabNew: 20 };
   const file = JSON.parse(JSON.stringify(B.buildExport(a, appItems, 'v0.2')));
   const b = freshStore();
   const sum = B.applyImport(b, file, appItems, known);
@@ -401,6 +401,77 @@ test('judgeWord: き+や for きゃ is wrong, and says what you typed', () => {
 test('whispered: also before っ and in combos', () => {
   assert.deepStrictEqual(S.whispered(wordItems('きって')), [0]);   // k(i)tte
   assert.deepStrictEqual(S.whispered(wordItems('しゅくだい')), [0]);   // sh(u)kudai
+});
+
+// ---------- vocabulary (v0.18) ----------
+const SRS = require('../js/srs.js');
+require('../js/vocab-data.js');
+const vocab = global.window.VOCAB.flatMap(([topic, list]) => list.map(([text, nl, mn, opts]) => ({ text, nl, mn, opts: opts || {}, topic })));
+test('vocab: every word uses only kana the app teaches, has a meaning and a mnemonic, no duplicates', () => {
+  assert.ok(vocab.length >= 100, vocab.length);
+  for (const w of vocab) {
+    for (const u of global.window.splitWord(w.text)) assert.ok(BYK[u], `${w.text}: ${u} not taught`);
+    assert.ok(w.nl && w.mn, w.text);
+    if (!w.opts.loan) assert.ok(/[A-Z]{2,}/.test(w.mn), `${w.text}: keyword in CAPITALS missing`);
+  }
+  assert.strictEqual(new Set(vocab.map(w => w.text)).size, vocab.length);
+});
+test('vocab: typing the reading of every word is right (こんにちは: wa and ha)', () => {
+  for (const w of vocab) {
+    let its = wordItems(w.text);
+    if (w.opts.wa) its = its.map((it, i) => i === its.length - 1 ? Object.assign({}, it, { romaji: 'wa', alts: ['ha'] }) : it);
+    const r = S.judgeWord(its, its.map(i => i.romaji).join(''), READINGS);
+    assert.ok(r.state === 'done' && r.results.every(x => x === 'right'), w.text);
+    if (w.opts.wa) assert.ok(S.judgeWord(its, its.map(i => i.romaji).join('').replace(/wa$/, 'ha'), READINGS).results.every(x => x === 'right'), w.text);
+  }
+});
+test('srs: dates', () => {
+  assert.strictEqual(SRS.addDays('2026-12-31', 1), '2027-01-01');
+  assert.strictEqual(SRS.addDays('2026-03-28', 2), '2026-03-30');   // across the clock change
+});
+test('srs: knowing a word moves it up the ladder, missing drops it', () => {
+  let s = SRS.grade(undefined, true, '2026-12-14', false);
+  assert.deepStrictEqual([s.box, s.due], [0, '2026-12-15']);
+  s = SRS.grade(s, true, '2026-12-15', false);
+  assert.deepStrictEqual([s.box, s.due], [1, '2026-12-18']);
+  s = SRS.grade(s, true, '2026-12-18', false);
+  assert.deepStrictEqual([s.box, s.due], [2, '2026-12-25']);
+  s = SRS.grade(s, false, '2026-12-25', false);
+  assert.deepStrictEqual([s.box, s.due, s.lapses], [0, '2026-12-25', 1]);
+  s = SRS.grade(s, true, '2026-12-25', true);   // right again later that session: just tomorrow
+  assert.deepStrictEqual([s.box, s.due], [0, '2026-12-26']);
+});
+test('srs: plan picks due reviews (oldest first) and N new words in list order', () => {
+  const states = { a: { box: 1, due: '2026-12-10' }, b: { box: 0, due: '2026-12-14' }, c: { box: 2, due: '2026-12-20' } };
+  const p = SRS.plan(['a', 'b', 'c', 'd', 'e', 'f'], states, '2026-12-14', 2);
+  assert.deepStrictEqual(p.reviews, ['a', 'b']);
+  assert.deepStrictEqual(p.news, ['d', 'e']);
+  assert.strictEqual(p.newLeft, 3);
+});
+test('srs: new words are spread out, tests wait a few cards', () => {
+  const s = { pending: [], news: ['a', 'b', 'c', 'd', 'e'], shown: 0, sinceIntro: 99 };
+  const order = [];
+  for (let c; (c = SRS.pickNext(s));) {
+    if (c.kind === 'intro') { s.news.shift(); s.sinceIntro = 0; } else { s.pending.splice(c.idx, 1); s.sinceIntro++; }
+    s.shown++;
+    order.push((c.kind === 'intro' ? 'i' : 't') + c.w);
+    if (c.kind === 'intro') s.pending.push({ w: c.w, kind: 'test', notBefore: s.shown + 2 });
+  }
+  assert.deepStrictEqual(order, ['ia', 'ib', 'ic', 'ta', 'tb', 'id', 'tc', 'ie', 'td', 'te']);
+});
+test('srs: reviews come before new words when nothing else is waiting', () => {
+  const c = SRS.pickNext({ pending: [{ w: 'r', kind: 'test', notBefore: 0 }], news: ['n'], shown: 0, sinceIntro: 0 });
+  assert.strictEqual(c.w, 'r');
+});
+test('backup: vocabulary progress and own mnemonics survive export + import', () => {
+  const a = freshStore();
+  a.vocab = { 'ねこ': { box: 2, due: '2026-12-20', right: 3, wrong: 1, lapses: 0 } };
+  a.vocabOwn = { 'いぬ': 'mijn eigen' };
+  const file = JSON.parse(JSON.stringify(B.buildExport(a, appItems, 'test')));
+  const b = freshStore();
+  B.applyImport(b, file, appItems, { MIN_W: S.MIN_W, MAX_W: S.MAX_W, scripts: ['hiragana', 'katakana'], rows: ['a', 'k'] });
+  assert.deepStrictEqual(b.vocab['ねこ'], a.vocab['ねこ']);
+  assert.strictEqual(b.vocabOwn['いぬ'], 'mijn eigen');
 });
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');

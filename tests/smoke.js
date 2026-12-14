@@ -480,6 +480,76 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
     await p6.close();
   }
 
+  // vocabulary (v0.18)
+  {
+    const p7 = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    p7.on('pageerror', e => errors.push(e.message));
+    const shot7 = async name => { if (shots) await p7.screenshot({ path: path.join(shots, name + '.png'), fullPage: true }); };
+    await p7.goto(url + '#');
+    await p7.evaluate(() => localStorage.clear());
+    await p7.reload();
+    await p7.click('[data-nav="vocab"]');
+    await p7.waitForTimeout(150);
+    check(await p7.isVisible('#screen-vocab'), 'Vocab screen opens from the nav');
+    check(await p7.locator('.vocab-row').count() >= 100, 'word list shows 100+ words');
+    await p7.click('#v-new [data-n="5"]');
+    check((await p7.textContent('#v-start')).includes('5 new'), 'start button: 5 new');
+    await shot7('29-vocab-home');
+    await p7.click('#v-start');
+    await p7.waitForTimeout(150);
+    const W = await p7.evaluate(() => Object.fromEntries(window.Vocab.words.map(w => [w.text, w.romaji])));
+    let intros = 0, tests = 0, missedOne = false, shotTest = false;
+    for (let n = 0; n < 40; n++) {
+      const sess = await p7.evaluate(() => { const v = window.Vocab.session; return v && { phase: v.phase, w: v.current && v.current.w }; });
+      if (!sess || sess.phase === 'done') break;
+      if (sess.phase === 'intro') {
+        intros++;
+        if (intros === 1) await shot7('30-vocab-intro');
+        await p7.click('#v-ok');
+      } else if (sess.phase === 'read') {
+        tests++;
+        await p7.type('#v-input', W[sess.w]);
+        await p7.waitForTimeout(50);
+        check((await p7.evaluate(() => window.Vocab.session.phase)) === 'meaning', 'typing the reading moves on to "what does it mean?"');
+        await p7.keyboard.press('Space');
+        await p7.waitForTimeout(50);
+        if (!shotTest) { await shot7('31-vocab-meaning'); shotTest = true; }
+        if (!missedOne) {
+          missedOne = true;
+          await p7.keyboard.press('1');
+          await p7.waitForTimeout(50);
+          check(await p7.isVisible('.v-test.wrong'), "didn't know → red, study the mnemonic");
+          await shot7('32-vocab-missed');
+          await p7.waitForTimeout(1300);
+          await p7.click('#v-ok');
+        } else await p7.keyboard.press('2');
+      }
+      await p7.waitForTimeout(60);
+    }
+    check(intros === 5, '5 intro cards: ' + intros);
+    check(tests === 6, '5 tests + 1 retry of the missed word: ' + tests);
+    check(await p7.isVisible('#v-more'), 'session done, offer more new words');
+    await shot7('33-vocab-done');
+    const states = await p7.evaluate(() => window.__kana.store.vocab);
+    check(Object.keys(states).length === 5 && Object.values(states).every(s => s.box === 0), 'all 5 words learned, due tomorrow');
+    // reading slip: comes back once more
+    await p7.goto(url + '#vocab');
+    await p7.waitForTimeout(100);
+    check((await p7.textContent('.vocab-stats')).includes('5'), 'overview counts 5 learned');
+    await p7.goto(url + '#vocab/w/' + encodeURIComponent('ねこ'));
+    await p7.waitForTimeout(100);
+    check((await p7.textContent('.v-mn')).includes('NEK'), 'word page shows the keyword mnemonic');
+    await p7.fill('#v-own', 'mijn eigen kat');
+    await p7.dispatchEvent('#v-own', 'input');
+    check((await p7.evaluate(() => window.__kana.store.vocabOwn['ねこ'])) === 'mijn eigen kat', 'own mnemonic saved');
+    await shot7('34-vocab-word');
+    await p7.setViewportSize({ width: 390, height: 844 });
+    await p7.goto(url + '#vocab');
+    await p7.waitForTimeout(100);
+    await shot7('35-vocab-home-phone');
+    await p7.close();
+  }
+
   await browser.close();
   if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
   console.log('smoke test passed');
