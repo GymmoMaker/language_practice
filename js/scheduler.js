@@ -78,6 +78,28 @@
     return t !== '' && [item.romaji, ...item.alts].includes(t);
   }
 
+  // Auto-check while typing (v0.8): decide after every keystroke, no Check button needed.
+  //   'right' → typed is an accepted answer for this kana
+  //   'wait'  → could still become the right answer, or is halfway through another kana's reading
+  //             ("s" while aiming for "sa"): wait, so a wrong answer is judged on the whole reading
+  //             and the "you typed さ" comparison still works
+  //   'maybe' → a full reading that ALSO starts a longer one: only "n" (ん, but also na/ni/…).
+  //             The app waits a moment for more letters, then judges it.
+  //   'wrong' → a complete other reading, or letters that can't become any reading at all
+  // allReadings: every accepted spelling of every kana (romaji + alts).
+  function judgeTyping(item, typed, allReadings) {
+    const t = normalise(typed);
+    if (!t) return 'wait';
+    const mine = [item.romaji, ...item.alts];
+    if (mine.includes(t)) return 'right';
+    if (mine.some(r => r.startsWith(t))) return 'wait';
+    const longer = allReadings.some(r => r.length > t.length && r.startsWith(t));
+    const complete = allReadings.includes(t);
+    if (complete && longer) return 'maybe';
+    if (longer) return 'wait';
+    return 'wrong';
+  }
+
   // Small seeded random generator for tests (mulberry32).
   function seeded(seed) {
     let a = seed >>> 0;
@@ -90,7 +112,7 @@
     };
   }
 
-  const api = { newStat, record, pick, isCorrect, normalise, seeded, weightOf,
+  const api = { newStat, record, pick, isCorrect, judgeTyping, normalise, seeded, weightOf,
     MIN_W, MAX_W, UNSEEN_W };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Scheduler = api;

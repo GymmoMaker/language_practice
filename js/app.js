@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.7';
+  const VERSION = 'v0.8';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -351,6 +351,10 @@
   let quiz = null;
   const RIGHT_PAUSE = 650;   // ms the green "correct" stays before the next card
   const STUDY_LOCK = 1200;   // ms before "Got it" can be pressed, so a stray Enter can't skip studying
+  const EMPTY_ENTER_GRACE = 500; // ms after a new card in which an empty Enter is ignored
+  const MAYBE_WAIT = 900;    // ms to wait after "n" (ん, or the start of na/ni/…) before judging it
+  // Every accepted spelling of every kana, for judging answers while typing.
+  const ALL_READINGS = [...new Set(ITEMS.flatMap(i => [i.romaji, ...i.alts]))];
 
   function startQuiz() {
     const pool = poolFromSettings();
@@ -368,18 +372,27 @@
       <form id="q-form" class="q-form" autocomplete="off">
         <input id="q-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
                placeholder="Type the reading…" aria-label="Reading in romaji">
-        <button class="btn btn-primary" type="submit">Check</button>
+        <button class="btn btn-secondary" type="button" id="q-skip">Don't know</button>
       </form>
-      <p class="muted small center" id="q-hint">Press Enter with an empty box if you don't know.</p>
+      <p class="muted small center" id="q-hint">Just type: it checks itself. Enter with an empty box = don't know.</p>
       <div id="q-study" class="study" hidden></div>
     `;
     $('#q-stop').onclick = stopQuiz;
-    $('#q-form').onsubmit = e => { e.preventDefault(); answer($('#q-input').value); };
+    $('#q-form').onsubmit = e => {
+      e.preventDefault();
+      const typed = $('#q-input').value;
+      // Old habit: Enter right after an auto-checked answer. Don't count it as "don't know" on the new card.
+      if (!typed.trim() && Date.now() - quiz.shownAt < EMPTY_ENTER_GRACE) return;
+      answer(typed);
+    };
+    $('#q-skip').onclick = () => answer('');
+    $('#q-input').oninput = onTyping;
     nextCard();
   }
 
   function nextCard() {
     clearTimeout(quiz.timer);
+    clearTimeout(quiz.maybeTimer);
     const rng = Math.random;
     const id = S.pick(quiz.pool, store.stats, store.turn, quiz.recent, rng);
     quiz.current = id;
@@ -396,10 +409,23 @@
     input.value = '';
     input.readOnly = false;
     input.focus();
+    quiz.shownAt = Date.now();
+  }
+
+  // Checked after every keystroke, so there's no need to press Check.
+  function onTyping() {
+    if (quiz.phase !== 'ask') return;
+    clearTimeout(quiz.maybeTimer);
+    const typed = $('#q-input').value;
+    const verdict = S.judgeTyping(BY_ID[quiz.current], typed, ALL_READINGS);
+    if (verdict === 'right' || verdict === 'wrong') answer(typed);
+    else if (verdict === 'maybe') quiz.maybeTimer = setTimeout(() => answer(typed), MAYBE_WAIT);
   }
 
   function answer(typed) {
     if (quiz.phase !== 'ask') return;
+    clearTimeout(quiz.maybeTimer);
+    $('#q-input').readOnly = true;   // letters typed during the green pause shouldn't spill into the next card
     const item = BY_ID[quiz.current];
     const ok = S.isCorrect(item, typed);
     store.stats[item.id] = S.record(store.stats[item.id], ok, store.turn, quiz.pool.length, Math.random);
@@ -487,7 +513,7 @@
   }
 
   function stopQuiz() {
-    if (quiz) clearTimeout(quiz.timer);
+    if (quiz) { clearTimeout(quiz.timer); clearTimeout(quiz.maybeTimer); }
     location.hash = '#summary';
   }
 

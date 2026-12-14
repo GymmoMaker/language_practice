@@ -61,8 +61,7 @@ const { chromium } = require('playwright');
     check(Object.keys(data).slice(0, 5).includes(k), 'quiz only asks the vowel row, got ' + k);
     if (n % 3 === 2) {
       const typed = data[k] === 'i' ? 'u' : 'i';
-      await page.fill('#q-input', typed);
-      await page.keyboard.press('Enter');
+      await page.type('#q-input', typed);            // no Enter: it checks itself
       await page.waitForTimeout(100);
       check(await page.isVisible('#q-study'), 'study panel after wrong');
       check(await page.isDisabled('#q-ok'), 'Got it locked at first');
@@ -74,9 +73,9 @@ const { chromium } = require('playwright');
       await click('#q-ok');
       wrongs++;
     } else {
-      await page.fill('#q-input', data[k].toUpperCase());
-      await page.keyboard.press('Enter');
+      await page.type('#q-input', data[k].toUpperCase());   // no Enter: it checks itself
       await page.waitForTimeout(50);
+      if (n === 0) await page.keyboard.press('Enter');       // habit-Enter must not become "don't know" on the next card
       if (n === 0) await shot('4-right');
       check((await page.getAttribute('#q-card', 'class')).includes('right'), 'right answer turns green');
       await page.waitForTimeout(750);
@@ -84,6 +83,17 @@ const { chromium } = require('playwright');
     }
   }
   check(await page.textContent('#q-score') === `${rights} / ${rights + wrongs}`, 'score counts');
+  // "n" waits a moment (could be na/ni/…), then is judged on its own
+  {
+    const before = await page.textContent('#q-score');
+    await page.type('#q-input', 'n');
+    await page.waitForTimeout(300);
+    check(!(await page.isVisible('#q-study')), '"n" is not judged straight away');
+    await page.waitForTimeout(900);
+    check(await page.isVisible('#q-study') && await page.textContent('#q-score') !== before, '"n" is judged after a pause');
+    await page.waitForTimeout(1300);
+    await click('#q-ok');
+  }
   // skip (empty Enter) shows all three when nothing picked: switch to katakana only
   await click('#q-stop');
   await page.waitForTimeout(150);
@@ -94,7 +104,7 @@ const { chromium } = require('playwright');
   await click('[data-script="hiragana"]');
   await click('#start');
   await page.waitForTimeout(150);
-  await page.press('#q-input', 'Enter');
+  await click('#q-skip');
   await page.waitForTimeout(100);
   check(await page.locator('#q-study .mn[data-qpick]').count() === 3, 'no pick yet → three to choose from');
   await click('#q-study .mn[data-qpick="0"]');

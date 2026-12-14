@@ -57,6 +57,29 @@ test('isCorrect accepts alternatives, case and spaces', () => {
   const shi = { romaji: 'shi', alts: ['si'] };
   assert.ok(S.isCorrect(shi, 'shi')); assert.ok(S.isCorrect(shi, ' SI ')); assert.ok(!S.isCorrect(shi, 'tsu')); assert.ok(!S.isCorrect(shi, ''));
 });
+test('auto-check while typing: right, wait, maybe, wrong', () => {
+  const all = [...new Set(items.flatMap(i => [i.romaji, ...i.alts]))];
+  const k = romaji => items.find(i => i.romaji === romaji);
+  const j = (r, typed) => S.judgeTyping(k(r), typed, all);
+  assert.strictEqual(j('shi', 's'), 'wait'); assert.strictEqual(j('shi', 'sh'), 'wait');
+  assert.strictEqual(j('shi', 'shi'), 'right'); assert.strictEqual(j('shi', 'SI'), 'right');
+  assert.strictEqual(j('ka', 's'), 'wait');          // halfway through another reading: wait for it
+  assert.strictEqual(j('ka', 'sa'), 'wrong');        // whole other reading: judge now
+  assert.strictEqual(j('ka', 'x'), 'wrong');         // can't become any reading
+  assert.strictEqual(j('ka', 'kx'), 'wrong');
+  assert.strictEqual(j('ka', 'n'), 'maybe');         // ん, or the start of na/ni/…
+  assert.strictEqual(j('n', 'n'), 'right');          // ん itself: no waiting
+  assert.strictEqual(j('na', 'n'), 'wait');
+  assert.strictEqual(j('wo', 'o'), 'right'); assert.strictEqual(j('o', 'wo'), 'wrong');
+  assert.strictEqual(j('ka', ''), 'wait');
+  // every kana can be answered by typing alone, letter by letter, without a false "wrong" on the way
+  for (const i of items) for (const ans of [i.romaji, ...i.alts])
+    for (let n = 1; n <= ans.length; n++) {
+      const v = S.judgeTyping(i, ans.slice(0, n), all);
+      assert.ok(n === ans.length ? v === 'right' || (ans === 'nn') : v === 'wait' || v === 'right', `${i.kana} ${ans.slice(0, n)} → ${v}`);
+      if (v === 'right') break;
+    }
+});
 test('never the same kana twice in a row', () => {
   const pool = ['a', 'b', 'c'], stats = {}, rng = S.seeded(1), recent = [];
   for (let t = 0; t < 2000; t++) {

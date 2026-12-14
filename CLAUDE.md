@@ -2,7 +2,7 @@
 
 Notes for Claude (or any AI assistant). The player brings the ideas, the assistant does the coding. Explain IT things in basic terms. Be a sparring partner: critical where it helps, never disagreeing just for the sake of it. Warm tone, humour welcome.
 
-Last updated: 2026-12-06 (v0.7)
+Last updated: 2026-12-14 (v0.8)
 
 ## Purpose
 
@@ -34,7 +34,8 @@ Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. P
   - Never the same kana twice in a row; the two most recent are avoided when possible.
   - Stats are kept across sessions, so a kana that was hard yesterday still comes up often today.
 - `js/app.js` — screens, routing via the part after `#` (`#learn/hiragana`, `#kana/あ`, `#quiz`, `#summary`), localStorage (`kana-practice-v1`: picks, custom mnemonics, stats, settings).
-  - Quiz answers are **typed** (romaji), not multiple choice: recall is a much stronger memory test than recognition. Empty Enter = "I don't know".
+  - Quiz answers are **typed** (romaji), not multiple choice: recall is a much stronger memory test than recognition. Empty Enter or the "Don't know" button = "I don't know".
+  - **Auto-check while typing** (v0.8, player's request): no Check button. `S.judgeTyping` runs on every keystroke: right as soon as an accepted spelling is typed; wrong once the letters form a whole other reading ("sa" for か) or can't become any reading ("x"); waits while halfway through some reading ("s"), so the "you typed さ" comparison still works. Only "n" is ambiguous (ん, or the start of na/ni…): judged after 900 ms. Enter still submits whatever is typed. An empty Enter within 500 ms of a new card is ignored (habit-Enter after an auto-checked answer). Trade-off: a typo can no longer be fixed before it counts.
   - Correct: green, 650 ms, next card.
   - Wrong: red, the chosen mnemonic (or all three to pick from, if none chosen yet). If the typed answer is the reading of another kana in the same script, both are shown side by side with that kana's mnemonic. "Got it" is locked for 1.2 s so a stray Enter can't skip studying. You can switch mnemonics from there.
   - Quiz setup on the home screen: scripts (hiragana/katakana/both) and rows. Default: hiragana vowels only. Starting small is deliberate.
