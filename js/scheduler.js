@@ -5,7 +5,8 @@
 // - Every kana has a weight. Higher weight = picked more often.
 // - A wrong answer doubles the weight (at least 4) AND schedules a "retry" a few cards later,
 //   so you test yourself again while the mnemonic is still fresh but not instantly.
-// - A right answer shrinks the weight back toward 1.
+// - A right answer halves the weight, and 3 right in a row puts it back to normal (1), however
+//   high it was. One lucky guess doesn't wipe the slate, a short run of right answers does.
 // - The same kana never comes twice in a row (when there's a choice).
 // - Kana you've never been asked get a bit of extra weight, so new ones show up early.
 (function (root) {
@@ -13,7 +14,8 @@
   const MAX_W = 16;
   const WRONG_MIN_W = 4;
   const UNSEEN_W = 3;
-  const RIGHT_FACTOR = 0.6;
+  const RIGHT_FACTOR = 0.5;
+  const BACK_TO_NORMAL = 3;   // right answers in a row that reset the weight to MIN_W
 
   function newStat() {
     return { w: MIN_W, seen: 0, right: 0, wrong: 0, streak: 0, due: null, last: null };
@@ -27,7 +29,7 @@
     if (correct) {
       s.right += 1;
       s.streak += 1;
-      s.w = Math.max(MIN_W, s.w * RIGHT_FACTOR);
+      s.w = s.streak >= BACK_TO_NORMAL ? MIN_W : Math.max(MIN_W, s.w * RIGHT_FACTOR);
       s.due = null;
     } else {
       s.wrong += 1;
@@ -112,8 +114,12 @@
     };
   }
 
-  const api = { newStat, record, pick, isCorrect, judgeTyping, normalise, seeded, weightOf,
-    MIN_W, MAX_W, UNSEEN_W };
+  // "Tricky right now": still above normal weight. A kana you once missed but have since
+  // answered right enough times is no longer tricky.
+  const isTricky = stat => !!stat && stat.wrong > 0 && stat.w > MIN_W;
+
+  const api = { newStat, record, pick, isCorrect, judgeTyping, normalise, seeded, weightOf, isTricky,
+    MIN_W, MAX_W, UNSEEN_W, BACK_TO_NORMAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Scheduler = api;
 })(typeof window !== 'undefined' ? window : globalThis);

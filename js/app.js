@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.12';
+  const VERSION = 'v0.13';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -192,7 +192,7 @@
         <span class="progress-num">${n} / ${all.length}</span></a>`;
     }).join('');
 
-    const tricky = ITEMS.filter(i => store.stats[i.id] && store.stats[i.id].wrong > 0)
+    const tricky = ITEMS.filter(i => S.isTricky(store.stats[i.id]))
       .sort((a, b) => store.stats[b.id].w - store.stats[a.id].w).slice(0, 10);
 
     $('#screen-home').innerHTML = `
@@ -235,9 +235,10 @@
         </div>
         <p class="small" id="backup-msg" role="status"></p>
       </div>
-      ${tricky.length ? `<div class="panel tricky"><h2>Trickiest so far</h2><div class="chips">${tricky.map(i => {
+      ${tricky.length ? `<div class="panel tricky"><h2>Tricky right now</h2>
+        <p class="muted small">Missed recently, so they come up more often. A few right in a row (${S.BACK_TO_NORMAL} at most) and they're back to normal.</p><div class="chips">${tricky.map(i => {
         const s = store.stats[i.id];
-        return `<a class="kana-chip" href="#kana/${encodeURIComponent(i.id)}" title="${s.right} right, ${s.wrong} wrong"><span class="k">${i.kana}</span>${i.romaji}<span class="miss">${s.wrong}×</span></a>`;
+        return `<a class="kana-chip" href="#kana/${encodeURIComponent(i.id)}" title="${s.right} right, ${s.wrong} wrong · ${s.streak || 0} right in a row now"><span class="k">${i.kana}</span>${i.romaji}<span class="miss">${s.wrong}×</span></a>`;
       }).join('')}</div>
         <button class="link-btn danger" id="reset-stats">Reset quiz stats</button></div>` : ''}
     `;

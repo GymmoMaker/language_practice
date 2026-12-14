@@ -123,6 +123,25 @@ test('weights stay within bounds', () => {
   for (let i = 0; i < 40; i++) s = S.record(s, true, i, 10, rng);
   assert.strictEqual(s.w, S.MIN_W);
 });
+test('3 right in a row puts the weight back to normal, however high it was', () => {
+  let s = null; const rng = S.seeded(3);
+  for (let i = 0; i < 10; i++) s = S.record(s, false, i, 10, rng);
+  assert.strictEqual(s.w, S.MAX_W); assert.ok(S.isTricky(s));
+  s = S.record(s, true, 20, 10, rng); assert.strictEqual(s.w, S.MAX_W / 2);
+  s = S.record(s, true, 21, 10, rng); assert.strictEqual(s.w, S.MAX_W / 4);
+  s = S.record(s, true, 22, 10, rng); assert.strictEqual(s.w, S.MIN_W); assert.ok(!S.isTricky(s));
+  // a miss in between restarts the count
+  // a single miss from normal: 2 right answers are enough (4 → 2 → 1)
+  s = S.record(s, false, 23, 10, rng); assert.strictEqual(s.w, 4);
+  s = S.record(s, true, 24, 10, rng); assert.ok(S.isTricky(s));
+  s = S.record(s, true, 25, 10, rng); assert.ok(!S.isTricky(s));
+  // a miss in the middle of a run restarts the count
+  for (let i = 0; i < 4; i++) s = S.record(s, false, 30 + i, 10, rng);
+  s = S.record(s, true, 40, 10, rng); s = S.record(s, true, 41, 10, rng);
+  s = S.record(s, false, 42, 10, rng);
+  s = S.record(s, true, 43, 10, rng); s = S.record(s, true, 44, 10, rng); assert.ok(S.isTricky(s));
+  s = S.record(s, true, 45, 10, rng); assert.ok(!S.isTricky(s));
+});
 test('every picture belongs to an existing kana and mnemonic', () => {
   global.window.KANA_GLYPHS = {};
   require('../js/kana-glyphs.js');
