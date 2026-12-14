@@ -25,14 +25,17 @@
     return kana.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
   }
 
-  function speak(kana) {
-    if (!voice) return;
+  // onEnd (optional) is called when the voice has finished speaking.
+  function speak(kana, onEnd) {
+    if (!voice) return false;
     speechSynthesis.cancel();             // stop whatever is still being said
     const u = new SpeechSynthesisUtterance(toKatakana(kana));
     u.voice = voice;
     u.lang = voice.lang;
     u.rate = 0.8;                         // a bit slower than normal, so the sound is clear
+    if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
     speechSynthesis.speak(u);
+    return true;
   }
 
   const api = {

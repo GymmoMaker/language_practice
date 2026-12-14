@@ -181,6 +181,8 @@ body.is-preview { border-top: 6px solid transparent; border-image: repeating-lin
   border: 3px solid transparent; transition: border-color .15s, background .15s;
 }
 .q-kana { font-family: var(--kana-font); font-size: clamp(6rem, 28vw, 9rem); line-height: 1.05; }
+.q-glyph { display: inline-block; }   /* inline-block so the font "wobble" (tilt/squeeze) can be applied */
+.q-font { min-height: 1.2em; margin-top: 2px; }
 .q-reveal { min-height: 1.6em; font-size: 1.4rem; font-weight: 800; }
 .quiz-card.right { border-color: var(--good); background: var(--good-soft); }
 .quiz-card.right .q-reveal { color: var(--good); }
@@ -280,3 +282,16 @@ body.is-preview { border-top: 6px solid transparent; border-image: repeating-lin
 .mnemonics.own { margin-top: 12px; }
 .mnemonics.own:not(.cols) .mn-custom { max-width: 860px; }
 .mnemonics.cols + .mnemonics.own { max-width: 860px; }
+
+/* Font variety (v0.10) */
+.textbook-compare { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; text-align: center; }
+.textbook-compare .k { font-family: var(--kana-font); font-size: 2.6rem; line-height: 1.1; }
+.textbook-compare .arrow-eq { font-size: 1.4rem; color: var(--muted); }
+.textbook-compare .muted { flex-basis: 100%; }
+.wild-box { margin-top: 18px; }
+.wild-note { margin: 2px 0 6px; }
+.wild-row { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; }
+.wild { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 72px;
+  background: var(--card); border-radius: 12px; padding: 8px 6px 6px; box-shadow: var(--shadow); }
+.wild .k { font-size: 2.6rem; line-height: 1.15; }
+.wild-kind { font-size: .7rem; color: var(--muted); }

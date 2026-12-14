@@ -52,6 +52,15 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
   check(await page.locator('#screen-learn .cell.picked').count() === 3, 'three cells marked picked');
   await shot('3-grid');
 
+  // font style setting (fonts can't load in this test browser, so the quiz stays on the textbook font)
+  await page.goto(url + '#');
+  await page.waitForTimeout(150);
+  check(await page.locator('#font-chips .chip').count() === 3, 'three font style choices');
+  check(await page.getAttribute('[data-fonts="some"]', 'class').then(c => c.includes('on')), '"Some variety" is the default');
+  await click('[data-fonts="lots"]');
+  check(await page.evaluate(() => JSON.parse(localStorage.getItem('kana-practice-v1')).settings.fonts) === 'lots', 'font style is saved');
+  await click('[data-fonts="some"]');
+
   // quiz with only the vowel row (default)
   await page.goto(url + '#');
   await click('#start');
@@ -170,7 +179,7 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
       const fakeVoice = { name: 'Fake Japanese', lang: 'ja-JP', localService: true };
       Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
         getVoices: () => [{ name: 'English', lang: 'en-US' }, fakeVoice],
-        speak: u => window.__said.push(u.text), cancel() {}, addEventListener() {} } });
+        speak: u => { window.__said.push(u.text); setTimeout(() => u.onend && u.onend(), 300); }, cancel() {}, addEventListener() {} } });
       window.SpeechSynthesisUtterance = function (text) { this.text = text; };
     });
     await p2.goto(url + '#');
@@ -182,7 +191,10 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
     await p2.type('#q-input', data[k]);
     await p2.waitForTimeout(50);
     check((await p2.evaluate(() => window.__said)).join() === window_kata(k), 'right answer is spoken (as katakana): ' + k);
-    await p2.waitForTimeout(750);
+    await p2.waitForTimeout(400);
+    check(await p2.isVisible('.quiz-card.right'), 'still green while the voice is speaking');
+    await p2.waitForTimeout(500);
+    check(!(await p2.isVisible('.quiz-card.right')), 'next card once the voice is done');
     k = await p2.textContent('#q-kana');
     await p2.type('#q-input', 'x');
     await p2.waitForTimeout(100);

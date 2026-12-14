@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.9';
+  const VERSION = 'v0.10';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -41,7 +41,7 @@
   const KEY = IS_PREVIEW ? 'kana-practice-preview-v1' : MAIN_KEY;
   const defaults = () => ({
     v: 1, picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0,
-    settings: { scripts: ['hiragana'], rows: ['a'], sound: true },
+    settings: { scripts: ['hiragana'], rows: ['a'], sound: true, fonts: 'some' },
   });
   function load() {
     try {
@@ -122,6 +122,33 @@
     window.scrollTo(0, 0);
   }
 
+  // ---------- fonts ----------
+  // Real-life kana come in many fonts and handwritings; see js/fonts.js.
+  const FONT_MODES = [
+    ['textbook', 'Textbook only', 'Always the clean textbook shapes the mnemonics describe'],
+    ['some', 'Some variety', 'About one card in three in another font or handwriting'],
+    ['lots', 'Lots of variety', 'Every card in a random font: print, handwriting, brush, signs…'],
+  ];
+  const ALL_KANA = ITEMS.map(i => i.kana).join('');
+  Fonts.load(ALL_KANA);
+  Fonts.onready = () => {
+    const wild = $('#wild');
+    if (wild && wild.dataset.kana) fillWild(BY_ID[wild.dataset.kana]);
+  };
+
+  // The learn page shows the kana in every font, so the variety is never a surprise.
+  function fillWild(item) {
+    const wild = $('#wild');
+    if (!wild) return;
+    const fonts = Fonts.available();
+    wild.innerHTML = fonts.length > 1
+      ? `<div class="field-label">In the wild</div>
+         <p class="muted small wild-note">The same character in other fonts and handwriting. Hover or tap for the font's name.</p>
+         <div class="wild-row">${fonts.map(f => `<div class="wild" title="${esc(f.family)} · ${esc(f.kind)}">
+           <span class="k" style='font-family:${Fonts.css(f)}'>${item.kana}</span><span class="wild-kind">${esc(f.kind.split(' · ')[0])}</span></div>`).join('')}</div>`
+      : '';
+  }
+
   // ---------- home: quiz setup ----------
   function poolFromSettings() {
     const { scripts, rows } = store.settings;
@@ -166,6 +193,10 @@
           <div class="chips" id="row-chips">
             ${ROWS.map(([id, label]) => `<button class="chip ${st.rows.includes(id) ? 'on' : ''}" data-row="${id}">${label}</button>`).join('')}
           </div>
+          <div class="field-label">Font style</div>
+          <div class="chips" id="font-chips">
+            ${FONT_MODES.map(([id, label, tip]) => `<button class="chip ${(st.fonts || 'some') === id ? 'on' : ''}" data-fonts="${id}" title="${tip}">${label}</button>`).join('')}
+          </div>
           <p class="muted small" id="pool-note">${pool.length} characters in the quiz${unpicked ? ` · ${unpicked} without a chosen mnemonic (you'll see all three when you miss them)` : ''}</p>
           <button class="btn btn-primary" id="start" ${pool.length ? '' : 'disabled'}>Start quiz</button>
         </div>
@@ -198,6 +229,11 @@
       const r = e.target.closest('[data-row]'); if (!r) return;
       const i = st.rows.indexOf(r.dataset.row);
       if (i >= 0) st.rows.splice(i, 1); else st.rows.push(r.dataset.row);
+      save(); renderHome();
+    };
+    $('#font-chips').onclick = e => {
+      const c = e.target.closest('[data-fonts]'); if (!c) return;
+      st.fonts = c.dataset.fonts;
       save(); renderHome();
     };
     $('#rows-all').onclick = () => {
@@ -324,7 +360,9 @@
         </label>
       </div>
       ${looks.length ? `<div class="lookalikes"><span class="muted">Easy to mix up with:</span> ${looks.map(kanaLink).join('')}</div>` : ''}
+      <div id="wild" class="wild-box" data-kana="${esc(item.id)}"></div>
     `;
+    fillWild(item);
     $('#screen-card').querySelectorAll('[data-pick]').forEach(b => {
       b.onclick = () => { setPick(item, Number(b.dataset.pick)); };
     });
@@ -349,7 +387,9 @@
 
   // ---------- quiz ----------
   let quiz = null;
-  const RIGHT_PAUSE = 650;   // ms the green "correct" stays before the next card
+  const RIGHT_PAUSE = 650;   // ms the green "correct" stays before the next card (without sound)
+  const AFTER_VOICE = 400;   // with sound: wait until the voice is done, then this much longer
+  const VOICE_MAX = 2500;    // …but never longer than this, in case the browser forgets to say it's done
   const STUDY_LOCK = 1200;   // ms before "Got it" can be pressed, so a stray Enter can't skip studying
   const EMPTY_ENTER_GRACE = 500; // ms after a new card in which an empty Enter is ignored
   const MAYBE_WAIT = 900;    // ms to wait after "n" (ん, or the start of na/ni/…) before judging it
@@ -366,8 +406,9 @@
         <div class="score"><button class="btn btn-ghost sound-toggle" id="q-sound"></button><span id="q-score">0 / 0</span><span id="q-streak" class="streak"></span></div>
       </div>
       <div class="quiz-card" id="q-card">
-        <div class="q-kana" id="q-kana"></div>
+        <div class="q-kana"><span class="q-glyph" id="q-kana"></span></div>
         <div class="q-reveal" id="q-reveal"></div>
+        <div class="q-font muted small" id="q-font"></div>
       </div>
       <form id="q-form" class="q-form" autocomplete="off">
         <input id="q-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
@@ -404,6 +445,11 @@
     quiz.phase = 'ask';
     $('#q-card').className = 'quiz-card';
     $('#q-kana').textContent = BY_ID[id].kana;
+    // Font for this card: textbook, or (with font variety on) a random print/handwriting/brush font.
+    quiz.font = Fonts.pickFont(store.settings.fonts || 'some', quiz.font && quiz.font.family);
+    $('#q-kana').style.fontFamily = Fonts.css(quiz.font);
+    $('#q-kana').style.transform = Fonts.wobble(quiz.font);
+    $('#q-font').textContent = '';
     $('#q-reveal').textContent = '';
     $('#q-study').hidden = true;
     $('#q-form').hidden = false;
@@ -436,6 +482,7 @@
     save();
     quiz.answered += 1;
     $('#q-reveal').textContent = item.romaji;
+    if (quiz.font !== Fonts.TEXTBOOK) $('#q-font').textContent = `${quiz.font.family} · ${quiz.font.kind}`;
     if (ok) {
       quiz.correct += 1;
       quiz.streak += 1;
@@ -443,8 +490,16 @@
       quiz.phase = 'right';
       $('#q-card').className = 'quiz-card right';
       updateScore();
-      say(item);
-      quiz.timer = setTimeout(nextCard, RIGHT_PAUSE);
+      // Move on after RIGHT_PAUSE, or, with sound on, once the voice has finished (plus a short breath).
+      const started = Date.now();
+      const id = item.id;
+      const next = () => { if (quiz && quiz.phase === 'right' && quiz.current === id) nextCard(); };
+      const speaking = say(item, () => {
+        if (!quiz || quiz.phase !== 'right' || quiz.current !== id) return;
+        clearTimeout(quiz.timer);
+        quiz.timer = setTimeout(next, Math.max(AFTER_VOICE, RIGHT_PAUSE - (Date.now() - started)));
+      });
+      quiz.timer = setTimeout(next, speaking ? VOICE_MAX : RIGHT_PAUSE);
     } else {
       quiz.streak = 0;
       quiz.missed[item.id] = (quiz.missed[item.id] || 0) + 1;
@@ -458,7 +513,7 @@
 
   // ---------- sound ----------
   const soundOn = () => store.settings.sound !== false && Voice.available();
-  function say(item) { if (soundOn()) Voice.speak(item.kana); }
+  function say(item, onEnd) { return soundOn() && Voice.speak(item.kana, onEnd); }
   function updateSoundButton() {
     const b = $('#q-sound');
     if (!b) return;
@@ -506,6 +561,9 @@
     $('#q-study').innerHTML = `
       <div class="study-head">It's <b>${item.romaji}</b>${t ? `, not “${esc(typed.trim())}”` : ''}.
         <button class="btn btn-ghost say" id="q-say" title="Hear it again" ${Voice.available() ? '' : 'hidden'}>🔊 Hear it</button></div>
+      ${quiz.font !== Fonts.TEXTBOOK ? `<div class="textbook-compare">
+        <span class="k" style='font-family:${Fonts.css(quiz.font)}'>${item.kana}</span><span class="arrow-eq">=</span><span class="k">${item.kana}</span>
+        <span class="muted small">Same character, in the textbook shape your mnemonic describes.</span></div>` : ''}
       ${mnBlock}
       ${other}
       ${mine ? `<details class="other-mn"><summary>Pick a different mnemonic</summary>${pickList(item)}</details>` : ''}

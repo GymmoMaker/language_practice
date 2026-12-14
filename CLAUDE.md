@@ -2,7 +2,7 @@
 
 Notes for Claude (or any AI assistant). The player brings the ideas, the assistant does the coding. Explain IT things in basic terms. Be a sparring partner: critical where it helps, never disagreeing just for the sake of it. Warm tone, humour welcome.
 
-Last updated: 2026-12-14 (v0.9)
+Last updated: 2026-12-14 (v0.10)
 
 ## Purpose
 
@@ -37,7 +37,8 @@ Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. P
   - Quiz answers are **typed** (romaji), not multiple choice: recall is a much stronger memory test than recognition. Empty Enter or the "Don't know" button = "I don't know".
   - **Auto-check while typing** (v0.8, player's request): no Check button. `S.judgeTyping` runs on every keystroke: right as soon as an accepted spelling is typed; wrong once the letters form a whole other reading ("sa" for か) or can't become any reading ("x"); waits while halfway through some reading ("s"), so the "you typed さ" comparison still works. Only "n" is ambiguous (ん, or the start of na/ni…): judged after 900 ms. Enter still submits whatever is typed. An empty Enter within 500 ms of a new card is ignored (habit-Enter after an auto-checked answer). Trade-off: a typo can no longer be fixed before it counts.
   - **Sound** (v0.9, player's request: hearing it helps remember the pronunciation): `js/voice.js` uses the browser's built-in text-to-speech (Web Speech API, no audio files). After every answer, right or wrong, the kana is spoken. It always speaks the **katakana** twin, because a lone hiragana は/へ can be read as the particle "wa"/"e". Prefers online/natural/Google Japanese voices; rate 0.8. 🔊/🔇 toggle in the quiz top bar (`settings.sound`, not in the backup: it's per device). "🔊 Hear it" button on the wrong-answer panel works even when muted. No Japanese voice on the device → button greyed out with a tooltip on how to add one (Windows: add Japanese language with speech); nothing else breaks. The smoke test fakes a voice to check what gets said.
-  - Correct: green, 650 ms, next card.
+  - Correct: green, then next card: 650 ms without sound; with sound (v0.10) it waits until the voice is done + 400 ms (at least 650 ms, at most 2.5 s in case the browser never reports "done").
+  - **Font variety** (v0.10, player's request: real-life kana don't look like the app's one font): `js/fonts.js` has 16 Google Fonts (textbook Klee One + print gothic/mincho, rounded, handwriting, brush calligraphy, display, pixel). Only the 92 kana are downloaded (`&text=` parameter: a few KB per font instead of MB). Fonts that fail to load are left out. Home setting "Font style": Textbook only / **Some variety** (default, ~1 in 3 cards) / Lots of variety (every card random). Non-textbook cards get a small random tilt/skew/squeeze (more for handwriting). After answering, the font name + kind shows under the card; on a wrong answer the study panel shows the kana in that font = textbook shape, because the mnemonics describe textbook shapes. Learn pages have an "In the wild" row: the kana in every font. Stats stay per kana (not per font). To see real fonts where Google Fonts is blocked: `node tools/font-preview.js OUT_DIR FONTSOURCE_NODE_MODULES` (npm `@fontsource/*` packages; see the file).
   - Wrong: red, the chosen mnemonic (or all three to pick from, if none chosen yet). If the typed answer is the reading of another kana in the same script, both are shown side by side with that kana's mnemonic. "Got it" is locked for 1.2 s so a stray Enter can't skip studying. You can switch mnemonics from there.
   - Quiz setup on the home screen: scripts (hiragana/katakana/both) and rows. Default: hiragana vowels only. Starting small is deliberate.
   - Home shows "Trickiest so far" (kana with misses, by weight) and a two-click "Reset quiz stats" (mnemonic picks stay).
@@ -57,4 +58,5 @@ Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. P
 ## Ideas not built yet (don't build unasked)
 
 - Dakuten/handakuten (が, ぱ…) and combos (きゃ…): could be taught as rules on top of the base kana rather than 3 mnemonics each.
-- Reverse direction (romaji → pick the kana), audio pronunciation, export/import of progress between devices.
+- Reverse direction (romaji → pick the kana), export/import of progress between devices.
+- Fonts: a 'trickiest fonts' stat, or start with textbook and add variety automatically once a kana is known.
