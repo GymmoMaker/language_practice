@@ -2,7 +2,7 @@
 
 Learn Japanese hiragana and katakana with mnemonics you choose yourself.
 
-1. **Learn**: every character has three mnemonics (Dutch). Pick the one that sticks, or write your own.
+1. **Learn**: every character has three mnemonics (Dutch). Pick the one that sticks, or write your own. The 50 kana with ゛ or ゜ (が, ぱ…) are taught as a rule on top of the kana you already know.
 2. **Quiz**: type the reading of real words (or single characters), built only from the kana you've selected. Right → next card. Wrong → study your mnemonic, then press "Got it". Missed characters come back sooner and more often.
 
 - Live: https://gymmomaker.github.io/language_practice/

@@ -220,11 +220,14 @@ test('backup: wrong or newer files are refused with a readable message', () => {
 
 // ---------- words (v0.14) ----------
 require('../js/words.js');
-const BYK = Object.fromEntries(items.map(i => [i.kana, i]));
-const READINGS = [...new Set(items.flatMap(i => [i.romaji, ...i.alts]))];
+require('../js/marks-data.js');
+const marked = global.window.buildMarkedKana(KANA_DATA);
+const allKana = [...items, ...marked];
+const BYK = Object.fromEntries(allKana.map(i => [i.kana, i]));
+const READINGS = [...new Set(allKana.flatMap(i => [i.romaji, ...i.alts]))];
 const wordItems = w => [...w].map(k => BYK[k]);
 const allWords = ['hiragana', 'katakana'].flatMap(s => global.window.KANA_WORDS[s].map(([text, nl]) => ({ text, nl, script: s, ids: [...text] })));
-test('words: only base kana of the right script, at least two, with a Dutch meaning, no duplicates', () => {
+test('words: only kana the app teaches, of the right script, at least two, with a Dutch meaning, no duplicates', () => {
   for (const w of allWords) {
     assert.ok(w.ids.length >= 2, w.text);
     for (const k of w.ids) assert.ok(BYK[k] && BYK[k].script === w.script, `${w.text}: ${k} is not a ${w.script} base kana`);
@@ -238,9 +241,9 @@ test('words: ん is never followed by a vowel, y- or n-kana (ambiguous in romaji
     if (BYK[k].romaji === 'n' && next) assert.ok(!/^[aiueoyn]/.test(BYK[next].romaji), w.text);
   });
 });
-test('words: every kana except を appears in at least one word', () => {
+test('words: every kana except を (and ヂ ヅ) appears in at least one word', () => {
   const used = new Set(allWords.flatMap(w => w.ids));
-  const missing = items.filter(i => !used.has(i.kana) && i.romaji !== 'wo').map(i => i.kana);
+  const missing = allKana.filter(i => !used.has(i.kana) && i.romaji !== 'wo' && !'ヂヅ'.includes(i.kana)).map(i => i.kana);
   assert.deepStrictEqual(missing, []);
 });
 test('words: the starting set (hiragana vowels) has a few words', () => {
@@ -310,6 +313,25 @@ test('pickWord: words with tricky kana come up more', () => {
   const rng = S.seeded(9); let ao = 0;
   for (let n = 0; n < 1000; n++) if (S.pickWord(ws, 'あ', stats, [], rng).text === 'あお') ao++;
   assert.ok(ao > 800, ao);
+});
+
+// ---------- ゛ and ゜ (v0.15) ----------
+test('marks: 25 hiragana and 25 katakana with ゛/゜, each a single new character', () => {
+  assert.strictEqual(marked.filter(i => i.script === 'hiragana').length, 25);
+  assert.strictEqual(marked.filter(i => i.script === 'katakana').length, 25);
+  for (const m of marked) { assert.strictEqual([...m.kana].length, 1, m.kana); assert.ok(!BYK[m.base].base); }
+  assert.strictEqual(new Set(allKana.map(i => i.kana)).size, allKana.length);
+});
+test('marks: spot checks', () => {
+  const r = k => BYK[k] && BYK[k].romaji;
+  assert.deepStrictEqual(['が', 'じ', 'ぢ', 'づ', 'ば', 'ぱ', 'ぷ', 'ガ', 'ヅ', 'ポ'].map(r), ['ga', 'ji', 'ji', 'zu', 'ba', 'pa', 'pu', 'ga', 'zu', 'po']);
+  assert.ok(BYK['ぢ'].alts.includes('di') && BYK['づ'].alts.includes('du') && BYK['じ'].alts.includes('zi'));
+  assert.strictEqual(BYK['ぱ'].base, 'は'); assert.strictEqual(BYK['ぱ'].mark, 'handakuten');
+});
+test('marks: typing the base reading for a marked kana is wrong, and shows what you typed', () => {
+  const r = S.judgeWord([BYK['が']], 'ka', READINGS);
+  assert.deepStrictEqual(r.results, ['wrong']); assert.deepStrictEqual(r.parts, ['ka']);
+  assert.deepStrictEqual(S.judgeWord([BYK['ぱ'], BYK['ん']], 'pan', READINGS).results, ['right', 'right']);
 });
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');

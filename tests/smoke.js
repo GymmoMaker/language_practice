@@ -330,6 +330,71 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
     await p3.close();
   }
 
+  // ゛ and ゜ (v0.15)
+  {
+    const p4 = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    p4.on('pageerror', e => errors.push(e.message));
+    const shot4 = async name => { if (shots) await p4.screenshot({ path: path.join(shots, name + '.png'), fullPage: true }); };
+    await p4.goto(url + '#');
+    await p4.evaluate(() => localStorage.clear());
+    await p4.reload();
+    await p4.waitForTimeout(150);
+    check(await p4.locator('#mark-chips .chip').count() === 5, 'five ゛/゜ row chips on home');
+    await p4.click('#mark-chips [data-row="g"]');
+    await p4.waitForTimeout(100);
+    check((await p4.evaluate(() => JSON.parse(localStorage.getItem('kana-practice-v1')).settings.rows)).includes('g'), 'ga row can be selected');
+    await p4.goto(url + '#learn/marks');
+    await p4.waitForTimeout(150);
+    check(await p4.locator('.mark-card').count() === 2, 'learn page explains both marks');
+    check(await p4.locator('#screen-learn .cell').count() === 50, '50 kana with marks');
+    await shot4('21-marks-learn');
+    await p4.goto(url + '#learn/hiragana');
+    await p4.waitForTimeout(100);
+    check(await p4.locator('#screen-learn .cell:not(.empty)').count() === 46, 'hiragana grid still 46');
+    await p4.goto(url + '#kana/' + encodeURIComponent('ぢ'));
+    await p4.waitForTimeout(150);
+    check((await p4.textContent('.formula')).includes('ち'), 'ぢ card shows ち + ゛');
+    check(await p4.isVisible('.mark-note'), 'ぢ has a note');
+    check((await p4.textContent('.mark-explain')).includes('Pick one'), 'no pick for ち yet → link to pick one');
+    await shot4('22-marks-card');
+    await p4.keyboard.press('ArrowRight');
+    await p4.waitForTimeout(100);
+    check(await p4.textContent('.big-kana') === 'づ', 'arrow moves through the marked kana');
+    // quiz: only the ga row, single characters; typing "ka" for が
+    await p4.evaluate(() => { const s = window.__kana.store; s.settings.rows = ['g']; s.settings.cards = 'single'; s.picks['か'] = 0; s.pickText['か'] = window.__kana.BY_ID['か'].mnemonics[0].text; });
+    await p4.goto(url + '#quiz');
+    await p4.waitForTimeout(150);
+    const k = await p4.textContent('#q-kana');
+    check('がぎぐげご'.includes(k), 'quiz asks the ga row: ' + k);
+    if (k === 'が') {
+      await p4.type('#q-input', 'ka');
+      await p4.waitForTimeout(100);
+      check(await p4.isVisible('#q-study .mark-explain') && await p4.locator('.confuse').count() === 1, 'miss on が: rule + か side by side');
+      check(await p4.isVisible('#q-study .mark-explain .study-mn'), 'your か mnemonic is shown');
+      await shot4('23-marks-quiz-wrong');
+    } else {
+      await p4.type('#q-input', 'x');
+      await p4.waitForTimeout(100);
+      check(await p4.isVisible('#q-study .mark-explain'), 'miss on a marked kana shows how it is built');
+      await shot4('23-marks-quiz-wrong');
+    }
+    // words with marks
+    await p4.evaluate(() => { const s = window.__kana.store; s.settings.rows = ['a', 'k', 'g', 's', 'z']; s.settings.cards = 'words'; });
+    await p4.goto(url + '#');
+    await p4.goto(url + '#quiz');
+    await p4.waitForTimeout(150);
+    await p4.evaluate(() => { const q = window.__kana.quiz; q.recent = ['あ', 'い']; });
+    let sawMarkWord = false;
+    for (let n = 0; n < 12 && !sawMarkWord; n++) {
+      const c = await p4.evaluate(() => { const c = window.__kana.quiz.card; return { ids: c.items.map(i => i.kana), romaji: c.items.map(i => i.romaji).join('') }; });
+      sawMarkWord = c.ids.some(x => 'がぎぐげござじずぜぞ'.includes(x));
+      await p4.type('#q-input', c.romaji);
+      await p4.waitForTimeout(1800);
+    }
+    check(sawMarkWord, 'words with ゛ show up when those rows are on');
+    await p4.close();
+  }
+
   await browser.close();
   if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
   console.log('smoke test passed');

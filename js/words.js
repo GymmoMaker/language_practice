@@ -2,7 +2,8 @@
 // Format: [word, Dutch meaning]. The romaji is worked out from the kana data, so it can't be mistyped here.
 //
 // Rules (tests/logic.js checks them):
-// - Only the 92 base kana the app teaches: no dakuten (が, ば…), no small kana (っ, ゃ…), no long-vowel mark (ー).
+// - Only kana the app teaches: the 92 base kana and (v0.15) the 50 with ゛/゜ (が, ぱ…).
+//   No small kana (っ, ゃ…) and no long-vowel mark (ー) yet.
 // - At least two kana per word.
 // - ん is never followed by a vowel, a y-kana or an n-kana (ん+い, ん+や, ん+な…): typed as romaji those
 //   are ambiguous ("kani" = かに or かんい?), so the quiz couldn't tell what you meant.
@@ -51,6 +52,20 @@ window.KANA_WORDS = {
     ['わかる', 'begrijpen'], ['ほん', 'boek'], ['みかん', 'mandarijn'], ['せんせい', 'leraar'],
     ['てんき', 'het weer'], ['にほん', 'Japan'], ['かんたん', 'makkelijk'], ['おんせん', 'hete bron'],
     ['しんかんせん', 'hogesnelheidstrein'], ['らいねん', 'volgend jaar'],
+    // with ゛ and ゜ (v0.15): only asked when those rows are selected
+    ['ながい', 'lang'], ['かがみ', 'spiegel'], ['えいが', 'film'], ['かぎ', 'sleutel'], ['うさぎ', 'konijn'],
+    ['ぎんこう', 'bank'], ['すぐ', 'meteen'], ['かぐ', 'meubels'], ['かげ', 'schaduw'], ['げんき', 'gezond; energiek'],
+    ['ごはん', 'rijst; maaltijd'], ['りんご', 'appel'], ['たまご', 'ei'], ['ひざ', 'knie'], ['ざる', 'vergiet'],
+    ['じかん', 'tijd'], ['ひじ', 'elleboog'], ['じしん', 'aardbeving'], ['みず', 'water'], ['ちず', 'landkaart'],
+    ['すずめ', 'mus'], ['かぜ', 'wind; verkoudheid'], ['ぜんぶ', 'alles'], ['なぞ', 'raadsel'], ['かぞく', 'gezin'],
+    ['ぞう', 'olifant'], ['からだ', 'lichaam'], ['ただ', 'gratis'], ['くだもの', 'fruit'], ['はなぢ', 'neusbloeding'],
+    ['つづく', 'doorgaan'], ['でんわ', 'telefoon'], ['でぐち', 'uitgang'], ['まど', 'raam'], ['どこ', 'waar?'],
+    ['こども', 'kind'], ['かばん', 'tas'], ['ばら', 'roos'], ['そば', 'boekweitnoedels'], ['えび', 'garnaal'],
+    ['くび', 'nek'], ['へび', 'slang'], ['ぶた', 'varken'], ['ぶどう', 'druif'], ['たべもの', 'eten'],
+    ['なべ', 'pan'], ['かべ', 'muur'], ['ぼうし', 'hoed'], ['ぼく', 'ik (jongens)'], ['かんぱい', 'proost!'],
+    ['しんぱい', 'zorgen'], ['ぴかぴか', 'glimmend'], ['えんぴつ', 'potlood'], ['てんぷら', 'tempura'],
+    ['ぺこぺこ', 'rammelende maag'], ['ぺらぺら', 'vloeiend (praten)'], ['さんぽ', 'wandeling'],
+    ['たんぽぽ', 'paardenbloem'], ['みどり', 'groen'], ['ひらがな', 'hiragana'],
   ],
   // Katakana is mostly used for words borrowed from other languages, so these will often sound familiar.
   katakana: [
@@ -67,5 +82,14 @@ window.KANA_WORDS = {
     ['カタカナ', 'katakana'], ['セロリ', 'selderij'], ['ユニセフ', 'Unicef'], ['ヒマラヤ', 'Himalaya'],
     ['エアコン', 'airco'], ['ヌテラ', 'Nutella'], ['テクノ', 'techno'], ['モノクロ', 'zwart-wit'],
     ['ヘルシンキ', 'Helsinki'], ['トヨタ', 'Toyota'],
+    // with ゛ and ゜ (v0.15). ヂ and ヅ are left out: they hardly exist in real words.
+    ['ガム', 'kauwgom'], ['ガラス', 'glas'], ['ギフト', 'cadeau'], ['グラス', 'drinkglas'], ['ゲスト', 'gast'],
+    ['ゴリラ', 'gorilla'], ['ゴルフ', 'golf'], ['ピザ', 'pizza'], ['デザイン', 'ontwerp'], ['ラジオ', 'radio'],
+    ['ジム', 'sportschool'], ['ズボン', 'broek'], ['ゼロ', 'nul'], ['プレゼント', 'cadeautje'], ['アマゾン', 'Amazone'],
+    ['ゾンビ', 'zombie'], ['オランダ', 'Nederland'], ['カナダ', 'Canada'], ['パンダ', 'panda'], ['デニム', 'spijkerstof'],
+    ['ドア', 'deur'], ['ドイツ', 'Duitsland'], ['サラダ', 'salade'], ['バナナ', 'banaan'], ['バス', 'bus'],
+    ['テレビ', 'tv'], ['ビル', 'kantoorgebouw'], ['ブラシ', 'borstel'], ['ベル', 'bel'], ['ベンチ', 'bankje'],
+    ['ボタン', 'knop'], ['パン', 'brood'], ['パリ', 'Parijs'], ['ピアノ', 'piano'], ['プリン', 'pudding'],
+    ['ペン', 'pen'], ['スペイン', 'Spanje'], ['ポスト', 'brievenbus'], ['ポテト', 'patat'],
   ],
 };
