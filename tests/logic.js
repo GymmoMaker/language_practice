@@ -161,7 +161,7 @@ const B = require('../js/backup.js');
 const appItems = items.map(i => ({ id: i.kana, kana: i.kana, romaji: i.romaji, script: i.script, row: i.row,
   mnemonics: i.mns.map(m => ({ lang: m.slice(0, 2), text: m.slice(3) })) }));
 const known = { MIN_W: S.MIN_W, MAX_W: S.MAX_W, scripts: ['hiragana', 'katakana'], rows: KANA_ROWS.map(r => r[0]) };
-const freshStore = () => ({ picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, settings: { scripts: ['hiragana'], rows: ['a'] } });
+const freshStore = () => ({ picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, settings: { scripts: ['hiragana'], rows: ['a'], cards: 'words' } });
 
 test('backup: export then import gives the same picks, own mnemonics, stats and settings', () => {
   const a = freshStore();
