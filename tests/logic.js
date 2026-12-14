@@ -168,7 +168,7 @@ test('backup: export then import gives the same picks, own mnemonics, stats and 
   a.picks['あ'] = 1; a.picks['い'] = 3; a.custom['い'] = 'my eel'; a.custom['う'] = 'unpicked own';
   a.picks['シ'] = 2;
   a.stats['あ'] = { w: 5.123, seen: 4, right: 1, wrong: 3, streak: 0, due: 99, last: 98 };
-  a.settings = { scripts: ['hiragana', 'katakana'], rows: ['a', 'k'] };
+  a.settings = { scripts: ['hiragana', 'katakana'], rows: ['a', 'k'], cards: 'single' };
   const file = JSON.parse(JSON.stringify(B.buildExport(a, appItems, 'v0.2')));
   const b = freshStore();
   const sum = B.applyImport(b, file, appItems, known);
