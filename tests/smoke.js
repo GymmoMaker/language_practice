@@ -2,6 +2,8 @@
 // Run from the repository root: node tests/smoke.js [SCREENSHOT_DIR]   (needs Playwright + Chromium)
 const path = require('path');
 const { chromium } = require('playwright');
+// hiragana → katakana, the same way js/voice.js does it
+const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
 
 (async () => {
   const shots = process.argv[2];
@@ -158,6 +160,51 @@ const { chromium } = require('playwright');
     await page.setViewportSize({ width: 390, height: 844 });
     await shot('13-preview-badge-phone');
   }
+
+  // sound: the test browser has no voices, so fake a Japanese one and record what gets said
+  {
+    const p2 = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    p2.on('pageerror', e => errors.push(e.message));
+    await p2.addInitScript(() => {
+      window.__said = [];
+      const fakeVoice = { name: 'Fake Japanese', lang: 'ja-JP', localService: true };
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+        getVoices: () => [{ name: 'English', lang: 'en-US' }, fakeVoice],
+        speak: u => window.__said.push(u.text), cancel() {}, addEventListener() {} } });
+      window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+    });
+    await p2.goto(url + '#');
+    await p2.evaluate(() => localStorage.clear());
+    await p2.goto(url + '#quiz');
+    await p2.waitForTimeout(150);
+    const data = await p2.evaluate(() => Object.fromEntries(window.__kana.ITEMS.map(i => [i.kana, i.romaji])));
+    let k = await p2.textContent('#q-kana');
+    await p2.type('#q-input', data[k]);
+    await p2.waitForTimeout(50);
+    check((await p2.evaluate(() => window.__said)).join() === window_kata(k), 'right answer is spoken (as katakana): ' + k);
+    await p2.waitForTimeout(750);
+    k = await p2.textContent('#q-kana');
+    await p2.type('#q-input', 'x');
+    await p2.waitForTimeout(100);
+    check((await p2.evaluate(() => window.__said)).slice(-1)[0] === window_kata(k), 'wrong answer: the right sound is spoken');
+    await p2.click('#q-say');
+    check((await p2.evaluate(() => window.__said)).length === 3, '"Hear it" says it again');
+    if (shots) await p2.screenshot({ path: path.join(shots, '14-sound-wrong.png') });
+    await p2.waitForTimeout(1300);
+    await p2.click('#q-ok');
+    await p2.click('#q-sound');                    // mute
+    k = await p2.textContent('#q-kana');
+    await p2.type('#q-input', data[k]);
+    await p2.waitForTimeout(50);
+    check((await p2.evaluate(() => window.__said)).length === 3, 'muted: nothing spoken');
+    check(await p2.textContent('#q-sound') === '🔇', 'mute button shows muted');
+    await p2.close();
+  }
+  // without any Japanese voice the button is greyed out and nothing breaks
+  await page.goto(url + '#quiz');
+  await page.waitForTimeout(150);
+  check(await page.locator('#q-sound').isDisabled(), 'no Japanese voice → sound button disabled');
+  check(!(await page.isVisible('#q-say')), 'no Japanese voice → no "Hear it" button');
 
   await browser.close();
   if (errors.length) { console.log(errors.join('\n')); process.exit(1); }

@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.8.1';
+  const VERSION = 'v0.9';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -41,7 +41,7 @@
   const KEY = IS_PREVIEW ? 'kana-practice-preview-v1' : MAIN_KEY;
   const defaults = () => ({
     v: 1, picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0,
-    settings: { scripts: ['hiragana'], rows: ['a'] },
+    settings: { scripts: ['hiragana'], rows: ['a'], sound: true },
   });
   function load() {
     try {
@@ -363,7 +363,7 @@
     $('#screen-quiz').innerHTML = `
       <div class="quiz-top">
         <button class="btn btn-ghost" id="q-stop">■ Stop</button>
-        <div class="score"><span id="q-score">0 / 0</span><span id="q-streak" class="streak"></span></div>
+        <div class="score"><button class="btn btn-ghost sound-toggle" id="q-sound"></button><span id="q-score">0 / 0</span><span id="q-streak" class="streak"></span></div>
       </div>
       <div class="quiz-card" id="q-card">
         <div class="q-kana" id="q-kana"></div>
@@ -378,6 +378,9 @@
       <div id="q-study" class="study" hidden></div>
     `;
     $('#q-stop').onclick = stopQuiz;
+    $('#q-sound').onclick = () => { store.settings.sound = !store.settings.sound; save(); updateSoundButton(); };
+    Voice.onchange = updateSoundButton;   // the voice list can arrive a moment after the page loads
+    updateSoundButton();
     $('#q-form').onsubmit = e => {
       e.preventDefault();
       const typed = $('#q-input').value;
@@ -440,6 +443,7 @@
       quiz.phase = 'right';
       $('#q-card').className = 'quiz-card right';
       updateScore();
+      say(item);
       quiz.timer = setTimeout(nextCard, RIGHT_PAUSE);
     } else {
       quiz.streak = 0;
@@ -448,7 +452,29 @@
       $('#q-card').className = 'quiz-card wrong';
       updateScore();
       showStudy(item, typed);
+      say(item);
     }
+  }
+
+  // ---------- sound ----------
+  const soundOn = () => store.settings.sound !== false && Voice.available();
+  function say(item) { if (soundOn()) Voice.speak(item.kana); }
+  function updateSoundButton() {
+    const b = $('#q-sound');
+    if (!b) return;
+    if (!Voice.available()) {
+      b.textContent = '🔇';
+      b.disabled = true;
+      b.title = Voice.supported()
+        ? 'No Japanese voice found on this device. On Windows: Settings → Time & language → Language → add Japanese (with speech). Chrome and Edge usually have one built in.'
+        : "This browser can't speak.";
+      return;
+    }
+    b.disabled = false;
+    b.textContent = store.settings.sound !== false ? '🔊' : '🔇';
+    b.title = store.settings.sound !== false ? `Sound on (${Voice.name()}). Click to mute.` : 'Sound off. Click to hear the pronunciation.';
+    b.setAttribute('aria-label', b.title);
+    $('#q-study') && $('#q-study').querySelectorAll('.say').forEach(x => { x.hidden = !Voice.available(); });
   }
 
   function updateScore() {
@@ -478,12 +504,14 @@
     })() : '';
 
     $('#q-study').innerHTML = `
-      <div class="study-head">It's <b>${item.romaji}</b>${t ? `, not “${esc(typed.trim())}”` : ''}.</div>
+      <div class="study-head">It's <b>${item.romaji}</b>${t ? `, not “${esc(typed.trim())}”` : ''}.
+        <button class="btn btn-ghost say" id="q-say" title="Hear it again" ${Voice.available() ? '' : 'hidden'}>🔊 Hear it</button></div>
       ${mnBlock}
       ${other}
       ${mine ? `<details class="other-mn"><summary>Pick a different mnemonic</summary>${pickList(item)}</details>` : ''}
       <button class="btn btn-primary" id="q-ok" disabled>Got it →</button>
     `;
+    $('#q-say').onclick = () => Voice.speak(item.kana);   // works even when auto-sound is muted
     $('#q-study').hidden = false;
     $('#q-form').hidden = true;
     $('#q-hint').hidden = true;

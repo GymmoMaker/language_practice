@@ -170,7 +170,10 @@ body.is-preview { border-top: 6px solid transparent; border-image: repeating-lin
 
 /* ---------- quiz ---------- */
 .quiz-top { display: flex; justify-content: space-between; align-items: center; }
-.score { display: flex; gap: 12px; font-weight: 700; color: var(--muted); }
+.score { display: flex; align-items: center; gap: 12px; font-weight: 700; color: var(--muted); }
+.sound-toggle { padding: 4px 8px; font-size: 1.1rem; line-height: 1; }
+.sound-toggle:disabled { opacity: .45; cursor: help; }
+.study-head .say { padding: 4px 10px; margin-left: 6px; font-size: .9rem; vertical-align: middle; }
 .streak { color: var(--accent); }
 .quiz-card {
   max-width: 360px; margin: 12px auto 18px; aspect-ratio: 1.15; background: var(--card); border-radius: 24px;

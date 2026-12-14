@@ -2,7 +2,7 @@
 
 Notes for Claude (or any AI assistant). The player brings the ideas, the assistant does the coding. Explain IT things in basic terms. Be a sparring partner: critical where it helps, never disagreeing just for the sake of it. Warm tone, humour welcome.
 
-Last updated: 2026-12-14 (v0.8.1)
+Last updated: 2026-12-14 (v0.9)
 
 ## Purpose
 
@@ -36,6 +36,7 @@ Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. P
 - `js/app.js` — screens, routing via the part after `#` (`#learn/hiragana`, `#kana/あ`, `#quiz`, `#summary`), localStorage (`kana-practice-v1`: picks, custom mnemonics, stats, settings).
   - Quiz answers are **typed** (romaji), not multiple choice: recall is a much stronger memory test than recognition. Empty Enter or the "Don't know" button = "I don't know".
   - **Auto-check while typing** (v0.8, player's request): no Check button. `S.judgeTyping` runs on every keystroke: right as soon as an accepted spelling is typed; wrong once the letters form a whole other reading ("sa" for か) or can't become any reading ("x"); waits while halfway through some reading ("s"), so the "you typed さ" comparison still works. Only "n" is ambiguous (ん, or the start of na/ni…): judged after 900 ms. Enter still submits whatever is typed. An empty Enter within 500 ms of a new card is ignored (habit-Enter after an auto-checked answer). Trade-off: a typo can no longer be fixed before it counts.
+  - **Sound** (v0.9, player's request: hearing it helps remember the pronunciation): `js/voice.js` uses the browser's built-in text-to-speech (Web Speech API, no audio files). After every answer, right or wrong, the kana is spoken. It always speaks the **katakana** twin, because a lone hiragana は/へ can be read as the particle "wa"/"e". Prefers online/natural/Google Japanese voices; rate 0.8. 🔊/🔇 toggle in the quiz top bar (`settings.sound`, not in the backup: it's per device). "🔊 Hear it" button on the wrong-answer panel works even when muted. No Japanese voice on the device → button greyed out with a tooltip on how to add one (Windows: add Japanese language with speech); nothing else breaks. The smoke test fakes a voice to check what gets said.
   - Correct: green, 650 ms, next card.
   - Wrong: red, the chosen mnemonic (or all three to pick from, if none chosen yet). If the typed answer is the reading of another kana in the same script, both are shown side by side with that kana's mnemonic. "Got it" is locked for 1.2 s so a stray Enter can't skip studying. You can switch mnemonics from there.
   - Quiz setup on the home screen: scripts (hiragana/katakana/both) and rows. Default: hiragana vowels only. Starting small is deliberate.
