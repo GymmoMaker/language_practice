@@ -550,6 +550,77 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
     await p7.close();
   }
 
+  // kanji (v0.19)
+  {
+    const p8 = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    p8.on('pageerror', e => errors.push(e.message));
+    const shot8 = async name => { if (shots) await p8.screenshot({ path: path.join(shots, name + '.png'), fullPage: true }); };
+    await p8.goto(url + '#');
+    await p8.evaluate(() => localStorage.clear());
+    await p8.reload();
+    await p8.click('[data-nav="kanji"]');
+    await p8.waitForTimeout(150);
+    check(await p8.locator('.k-cell').count() >= 70, 'kanji overview lists 70+ kanji');
+    check((await p8.textContent('.done-msg')).includes('No kanji unlocked'), 'nothing unlocked before learning Vocab words');
+    // learn five vocab words → their kanji unlock
+    await p8.evaluate(() => {
+      const st = window.__kana.store;
+      for (const w of ['やま', 'かわ', 'ひと', 'いち', 'せんせい']) st.vocab[w] = { box: 0, due: '2099-01-01', right: 1, wrong: 0, lapses: 0 };
+    });
+    await p8.goto(url + '#kanji/x');
+    await p8.goto(url + '#kanji');
+    await p8.waitForTimeout(100);
+    check((await p8.textContent('#k-start')).includes('5 new'), 'five kanji ready (山 川 人 一 + 先 or 生)');
+    check(await p8.locator('.k-cell.locked').count() >= 60, 'the rest stays locked');
+    await shot8('36-kanji-home');
+    await p8.click('#k-start');
+    await p8.waitForTimeout(150);
+    let intros = 0, tests = 0, missed = false;
+    for (let n = 0; n < 30; n++) {
+      const s = await p8.evaluate(() => { const k = window.Kanji.session; return k && { phase: k.phase, w: k.w && k.w.romaji }; });
+      if (!s || s.phase === 'done') break;
+      if (s.phase === 'intro') { intros++; if (intros === 1) await shot8('37-kanji-intro'); await p8.click('#k-ok'); }
+      else if (s.phase === 'read') {
+        tests++;
+        if (!missed) {
+          missed = true;
+          await p8.type('#k-input', 'x');
+          await p8.click('#k-skip');
+          await p8.waitForTimeout(80);
+          check(await p8.isVisible('.k-test.wrong'), 'wrong reading → red + story');
+          await shot8('38-kanji-wrong');
+          await p8.waitForTimeout(1300);
+          await p8.click('#k-ok');
+        } else {
+          await p8.type('#k-input', s.w);
+          await p8.waitForTimeout(80);
+          if (tests === 2) { check(await p8.isVisible('.k-test.right'), 'right reading → green'); await shot8('39-kanji-right'); }
+          await p8.waitForTimeout(1600);
+        }
+      } else await p8.waitForTimeout(300);
+      await p8.waitForTimeout(60);
+    }
+    check(intros === 5 && tests === 6, `5 intros, 5 tests + 1 retry: ${intros}/${tests}`);
+    const kst = await p8.evaluate(() => window.__kana.store.kanji);
+    check(Object.values(kst).filter(s => s.box === 0).length === 5, 'five kanji learned, due tomorrow');
+    await p8.goto(url + '#kanji/k/' + encodeURIComponent('男'));
+    await p8.waitForTimeout(100);
+    check((await p8.textContent('.k-parts')).includes('kracht'), '男 card shows its parts');
+    check(await p8.isVisible('.badge.locked'), '男 is still locked');
+    await shot8('40-kanji-card');
+    await p8.setViewportSize({ width: 390, height: 844 });
+    await p8.goto(url + '#kanji/k/' + encodeURIComponent('山'));
+    await p8.waitForTimeout(100);
+    await shot8('41-kanji-card-phone');
+    for (const h of ['#', '#vocab', '#kanji', '#learn/more']) {
+      await p8.goto(url + h);
+      await p8.waitForTimeout(100);
+      await p8.evaluate(() => { if (!document.querySelector('.preview-badge')) document.querySelector('.brand').insertAdjacentHTML('afterend', '<span class="preview-badge">PREVIEW</span>'); });
+      check(await p8.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scrolling on a phone: ${h}`);
+    }
+    await p8.close();
+  }
+
   await browser.close();
   if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
   console.log('smoke test passed');

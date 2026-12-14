@@ -404,3 +404,44 @@ body.is-preview { border-top: 6px solid transparent; border-image: repeating-lin
 .v-test .q-reveal .bad { color: var(--bad); }
 .kbd { font-size: .7rem; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 6px; opacity: .7; }
 .v-card.answer { margin-top: 10px; }
+
+/* ---------- kanji (v0.19) ---------- */
+.k-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; max-width: 760px; margin: 16px auto; }
+.k-cell { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); text-decoration: none; color: inherit; border-top: 4px solid transparent; }
+.k-cell .kc { font-family: var(--kana-font); font-size: 2rem; line-height: 1.2; }
+.k-cell .kn { font-size: .72rem; color: var(--muted); text-align: center; }
+.k-cell.locked { opacity: .4; box-shadow: none; }
+.k-cell.new { border-top-color: #3657a8; }
+.k-cell.due { border-top-color: #e0a020; }
+.k-cell.ok { border-top-color: var(--good); }
+.k-head { display: flex; gap: 18px; align-items: center; }
+.k-big { font-family: var(--kana-font); font-size: 5rem; line-height: 1; }
+.k-keyword { font-size: 1.6rem; font-weight: 800; }
+.k-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.k-parts .op { color: var(--muted); font-weight: 700; }
+.k-part { display: inline-flex; align-items: center; gap: 4px; background: var(--bg); border-radius: 8px; padding: 2px 8px; font-size: .85rem; }
+.k-part .kc { font-family: var(--kana-font); font-size: 1.2rem; }
+.k-wordline { display: grid; grid-template-columns: 5.5em 6.5em 7em 1fr auto; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.k-wordline.unknown { opacity: .55; }
+.kw-sp { font-family: var(--kana-font); font-size: 1.5rem; }
+.kw-kana { font-family: var(--kana-font); color: var(--muted); }
+@media (max-width: 600px) { .k-wordline { grid-template-columns: auto 1fr; } .k-wordline .muted, .k-wordline .badge { grid-column: 1 / -1; } .k-big { font-size: 4rem; } }
+.k-nav { display: flex; align-items: center; gap: 8px; justify-content: center; }
+.k-nav .k-card { flex: 1; max-width: 560px; }
+.k-word { font-family: var(--kana-font); white-space: nowrap; }
+.k-test .q-reveal { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.k-kana { font-family: var(--kana-font); font-size: 1.5rem; letter-spacing: .05em; }
+.k-test .good { color: var(--good); }
+.k-test .bad { color: var(--bad); }
+.small-card { margin-top: 10px; transform: scale(.92); }
+
+/* phones: four menu items (v0.19) need the room, so the logo goes without its name */
+@media (max-width: 520px) {
+  .topbar { flex-wrap: wrap; row-gap: 8px; }
+  .topbar nav { flex: 1 1 100%; justify-content: space-between; }
+  .topbar nav a { padding-left: 10px; padding-right: 10px; }
+  .k-nav { gap: 4px; }
+  .k-nav .arrow { width: 30px; height: 30px; font-size: 1.1rem; flex: none; }
+  .k-wordline { grid-template-columns: auto auto 1fr; }
+  .k-wordline .muted, .k-wordline .badge { grid-column: 1 / -1; }
+}

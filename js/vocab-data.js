@@ -137,6 +137,7 @@ window.VOCAB = [
   ]],
   ['Natuur en dieren', [
     ['ねこ', 'kat', 'Een KAT ligt opgerold in je NEK, O, wat warm!'],
+    ['き', 'boom', 'Op een hoge BOOM zit een KIEviet.'],
     ['いぬ', 'hond', 'De INUIT hebben sledeHONDEN.'],
     ['とり', 'vogel', 'Een VOGEL zit boven op de TORen.'],
     ['やま', 'berg', 'Een YAMAHA-motor scheurt de BERG op.'],

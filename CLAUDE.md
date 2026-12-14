@@ -2,13 +2,13 @@
 
 Notes for Claude (or any AI assistant). The player brings the ideas, the assistant does the coding. Explain IT things in basic terms. Be a sparring partner: critical where it helps, never disagreeing just for the sake of it. Warm tone, humour welcome.
 
-Last updated: 2026-12-14 (v0.18)
+Last updated: 2026-12-14 (v0.19)
 
 ## Purpose
 
 Learn Japanese hiragana and katakana with **mnemonics first**, not brute-force drilling. The player has a cognitive-psychology background; design choices should hold up against what's known about memory (retrieval practice, elaborative encoding, spacing). Most kana apps just drill; this one makes the mnemonic the centre.
 
-Language learning in general is the long-term idea (the repo is `language_practice`). Kana was the first module; **vocabulary** (v0.18) the second; **kanji** is next (agreed order). The player's goal for now: **reading and recognising words**, so recognition (Japanese → Dutch) comes first; producing words (Dutch → Japanese) is not built yet.
+Language learning in general is the long-term idea (the repo is `language_practice`). Kana was the first module; **vocabulary** (v0.18) the second; **kanji** (v0.19) the third (agreed order). The player's goal for now: **reading and recognising words**, so recognition (Japanese → Dutch) comes first; producing words (Dutch → Japanese) is not built yet.
 
 ## What the player asked for (v0.1)
 
@@ -36,6 +36,12 @@ Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. P
   - Session flow per word: **intro card** for new words (word, romaji, 🔊, meaning, mnemonic) → later a **test**: 1) type the reading (`judgeWord`, coloured per kana; does NOT touch the kana quiz stats), 2) "What does it mean? Think first…" → Show meaning (space), 3) **self-grade** ✗ Didn't know (1) / ✓ Knew it (2). Self-grading because typed Dutch meanings would need endless synonym lists. Didn't know → red card, study the mnemonic, "Got it" locked 1.2 s, back in 2-4 cards. Reading slip but meaning known → back once more to read again, spacing unchanged. Summary at the end + "Learn N more new words". Keys: the handler `preventDefault`s 1/2/space, or the "2" gets typed into the next card's input (a real bug found by the smoke test).
   - Backup: `vocab` (box, due, counts, ownMnemonic per word) and `settings.vocabNew` added to the file; still formatVersion 1, older files load fine (no vocab = keep current).
   - `judgeWord` fix found via こんにちは: "konnichiwa" = ko-n-ni-chi-wa, so the longest-first "nn" for ん is dropped when only the short "n" lets the next kana fit.
+- **Kanji** (v0.19, step 3) — `js/kanji-data.js`, `js/kanji.js`, nav item "Kanji" (`#kanji`, `#kanji/session`, `#kanji/k/山`).
+  - `KANJI`: 77 kanji, all from Vocab words: `[kanji, Dutch keyword, ['part name', …], story]` (Heisig/WaniKani style: keyword = core meaning, parts = building blocks with Dutch names, a short Dutch story linking parts to meaning). Order = introduction order (numbers, body, people, nature, time, food, places, verbs, adjectives, colours). `KANJI_SPELLINGS`: Vocab kana word → [kanji spelling, note] (食べる, お茶, 今日 with a "speciale lezing" note for 今日/明日). Words normally written in kana (はい, ありがとう, ここ…) have none. き (boom) was added to Vocab so 木 can unlock.
+  - **Unlocking**: a kanji is available once a Vocab word using it is learned (box ≥ 0). Browsing cards is always allowed; locked ones say which word to learn. Grid: grey locked, blue ready, yellow due, green learned.
+  - **Practice** = reading the known word in kanji (山 → type "yama"; 食べる → "taberu"), judged with `judgeWord` on the word's kana items: **objective**, so no self-grading (unlike Vocab meanings). The kanji is the unit (own SRS state in `store.kanji`, same ladder and rules as Vocab, same `pickNext` spreading); the word is the vehicle, picked among known words, preferring ones whose other kanji are learned or introduced this session (先生 introduces 先 and 生 together; only the target kanji is graded). Intro card: kanji, keyword, parts, story, "You know it from" words. Wrong → reading in kana (per-kana green/red) + romaji + meaning, then the story of this kanji and of any other kanji in the word; "Got it" locked 1.2 s; back in 2-4 cards. Right → green, 1.5 s, next. The kana reading is spoken (not the kanji: TTS could misread).
+  - Setting "New kanji per session" 3/**5**/10 (`settings.kanjiNew`). Backup: `kanji` states + `kanjiNew` (formatVersion 1 still).
+  - Phones: with four menu items the header wraps the menu onto its own row (≤520 px); smoke test checks no sideways scrolling, with the PREVIEW badge.
 - `js/scheduler.js` — pure logic (Node-loadable): weights, retries, answer checking.
   - Weight starts at 1; never-asked kana count as 3 so new ones show up early.
   - Wrong → weight doubles (at least 4, max 16) and the kana is **scheduled to come back after 3-5 other cards** (a retry while the mnemonic is still fresh, but not instantly: that would just test short-term memory).
@@ -76,6 +82,7 @@ Agreed with the player along the way; keep these in mind before changing the des
 - **Real-world shapes** (v0.10-v0.12): font variety so kana are recognised outside the textbook font, and mnemonics must hold up in both print and handwritten forms.
 - **Start small**: the default quiz is just the hiragana vowels. Adding rows is the player's choice.
 - **Keyword method for vocabulary** (v0.18): the kana approach one level up. Strongest evidence for recognition (Japanese → Dutch), which is exactly the player's goal. Spacing over days, because hundreds of words can't all be practised every session. Honest self-grading for the meaning; the reading is still typed, so word practice is also reading practice.
+- **Kanji through words you know** (v0.19): a kanji never arrives as a bare symbol; it's anchored to a word whose sound and meaning you already have, so the new information (the shape) attaches to existing memory. Keyword + parts + story is elaborative encoding again. Testing by reading real spellings (食べる) keeps it practical: it's exactly the skill of reading Japanese.
 - **Never lose the player's work**: picks are stored by text (survive mnemonic edits), backups of formatVersion 1 must always load.
 
 ## Workflow
@@ -89,6 +96,7 @@ Agreed with the player along the way; keep these in mind before changing the des
 
 - Small ァィゥェォ for newer katakana sounds (ティ, ファ, ウェ): would unlock パーティー, フォーク… Two forms (`KANA_VARIANTS`) for marked kana like ざ, ぎ (now only shown for base kana).
 - Reverse direction (romaji → pick the kana; and for vocab Dutch → Japanese, needed once the player wants to *produce* words), export/import of progress between devices.
-- Vocab: kanji for each word (step 3: introduce a kanji through a word the player already knows), more words / topics, pictures for keyword mnemonics, a "words with this kana" link from kana cards to vocab.
+- Kanji: more kanji (needs more Vocab words first), stroke order, other readings (音読み) once compounds appear, show the kanji spelling in Vocab once its kanji are learned, recognising parts across kanji ("you know 日 from 明").
+- Vocab: more words / topics, pictures for keyword mnemonics, a "words with this kana" link from kana cards to vocab.
 - Words: a "words with this kana" list on the learn page; longer words / short phrases once more rows are known; words with small ァィゥェォ once those are taught.
 - Fonts: a 'trickiest fonts' stat, or start with textbook and add variety automatically once a kana is known.

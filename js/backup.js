@@ -33,7 +33,7 @@
       appVersion,
       exportedAt: (now || new Date()).toISOString(),
       note: 'Kana Practice backup. Load it with "Load backup" on the home screen.',
-      settings: { scripts: store.settings.scripts.slice(), rows: store.settings.rows.slice(), cards: store.settings.cards || 'words', vocabNew: store.settings.vocabNew || 10 },
+      settings: { scripts: store.settings.scripts.slice(), rows: store.settings.rows.slice(), cards: store.settings.cards || 'words', vocabNew: store.settings.vocabNew || 10, kanjiNew: store.settings.kanjiNew || 5 },
       kana,
       // v0.18: vocabulary progress (box on the spacing ladder, next due day) and own mnemonics, keyed by word
       vocab: Object.fromEntries(Object.keys(Object.assign({}, store.vocab, store.vocabOwn)).map(w => {
@@ -42,6 +42,8 @@
         if (own) v.ownMnemonic = own;
         return [w, v];
       })),
+      // v0.19: kanji progress, keyed by the kanji (same spacing fields as vocab)
+      kanji: Object.assign({}, store.kanji),
     };
   }
 
@@ -99,6 +101,7 @@
       store.settings.rows = rows;
       if (st.cards === 'words' || st.cards === 'single') store.settings.cards = st.cards;   // v0.14; older files: keep current
       if ([5, 10, 20].includes(st.vocabNew)) store.settings.vocabNew = st.vocabNew;           // v0.18
+      if ([3, 5, 10].includes(st.kanjiNew)) store.settings.kanjiNew = st.kanjiNew;            // v0.19
     }
     // v0.18: vocabulary. Older files have none: keep what's there.
     if (data.vocab && typeof data.vocab === 'object') {
@@ -113,6 +116,18 @@
           sum.vocab++;
         }
         if (typeof v.ownMnemonic === 'string' && v.ownMnemonic.trim()) store.vocabOwn[w] = v.ownMnemonic.slice(0, 1000);
+      }
+    }
+    // v0.19: kanji. Older files have none: keep what's there.
+    if (data.kanji && typeof data.kanji === 'object') {
+      store.kanji = store.kanji || {};
+      sum.kanji = 0;
+      for (const [k, v] of Object.entries(data.kanji)) {
+        if (!v || typeof v !== 'object' || [...k].length !== 1) continue;
+        const box = num(v.box, -1, 6);
+        if (box === null || !(v.due === null || /^\d{4}-\d{2}-\d{2}$/.test(v.due))) continue;
+        store.kanji[k] = { box: Math.round(box), due: v.due, right: num(v.right, 0, 1e6) || 0, wrong: num(v.wrong, 0, 1e6) || 0, lapses: num(v.lapses, 0, 1e6) || 0 };
+        sum.kanji++;
       }
     }
     return sum;

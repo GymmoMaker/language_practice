@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.18';
+  const VERSION = 'v0.19';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -71,8 +71,8 @@
   const MAIN_KEY = 'kana-practice-v1';
   const KEY = IS_PREVIEW ? 'kana-practice-preview-v1' : MAIN_KEY;
   const defaults = () => ({
-    v: 1, picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, vocab: {}, vocabOwn: {},
-    settings: { scripts: ['hiragana'], rows: ['a'], sound: true, fonts: 'some', cards: 'words', vocabNew: 10 },
+    v: 1, picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, vocab: {}, vocabOwn: {}, kanji: {},
+    settings: { scripts: ['hiragana'], rows: ['a'], sound: true, fonts: 'some', cards: 'words', vocabNew: 10, kanjiNew: 5 },
   });
   function load() {
     try {
@@ -149,9 +149,10 @@
     document.querySelectorAll('.screen').forEach(s => { s.hidden = s.id !== id; });
     document.querySelectorAll('[data-nav]').forEach(a => {
       const nav = a.dataset.nav;
-      const vocab = id.startsWith('screen-vocab');
+      const vocab = id.startsWith('screen-vocab'), kanji = id.startsWith('screen-kanji');
       a.classList.toggle('active', (nav === 'learn' && (id === 'screen-learn' || id === 'screen-card')) ||
-        (nav === 'vocab' && vocab) || (nav === 'home' && !vocab && id !== 'screen-learn' && id !== 'screen-card'));
+        (nav === 'vocab' && vocab) || (nav === 'kanji' && kanji) ||
+        (nav === 'home' && !vocab && !kanji && id !== 'screen-learn' && id !== 'screen-card'));
     });
     window.scrollTo(0, 0);
   }
@@ -975,6 +976,8 @@
       $('#q-input') && $('#q-input').focus();
     } else if (h.startsWith('#vocab')) {
       show(Vocab.route(h));
+    } else if (h.startsWith('#kanji')) {
+      show(Kanji.route(h));
     } else if (h === '#summary') {
       renderSummary();
       show('screen-summary');
@@ -998,6 +1001,11 @@
     voiceOK: () => Voice.available(),
     // force: the 🔊 button works even with sound muted
     speak: (text, onEnd, force) => (force || soundOn()) && Voice.speak(text, onEnd, true),
+  });
+  // Kanji (v0.19): learned through the Vocab words, so it gets those.
+  Kanji.init({
+    store, save, $, esc, S, ALL_READINGS, vocabWords: () => Vocab.words,
+    speak: text => soundOn() && Voice.speak(text, null, true),
   });
 
   route();

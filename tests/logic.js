@@ -161,14 +161,14 @@ const B = require('../js/backup.js');
 const appItems = items.map(i => ({ id: i.kana, kana: i.kana, romaji: i.romaji, script: i.script, row: i.row,
   mnemonics: i.mns.map(m => ({ lang: m.slice(0, 2), text: m.slice(3) })) }));
 const known = { MIN_W: S.MIN_W, MAX_W: S.MAX_W, scripts: ['hiragana', 'katakana'], rows: KANA_ROWS.map(r => r[0]) };
-const freshStore = () => ({ picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, settings: { scripts: ['hiragana'], rows: ['a'], cards: 'words', vocabNew: 10 }, vocab: {}, vocabOwn: {} });
+const freshStore = () => ({ picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0, settings: { scripts: ['hiragana'], rows: ['a'], cards: 'words', vocabNew: 10, kanjiNew: 5 }, vocab: {}, vocabOwn: {}, kanji: {} });
 
 test('backup: export then import gives the same picks, own mnemonics, stats and settings', () => {
   const a = freshStore();
   a.picks['あ'] = 1; a.picks['い'] = 3; a.custom['い'] = 'my eel'; a.custom['う'] = 'unpicked own';
   a.picks['シ'] = 2;
   a.stats['あ'] = { w: 5.123, seen: 4, right: 1, wrong: 3, streak: 0, due: 99, last: 98 };
-  a.settings = { scripts: ['hiragana', 'katakana'], rows: ['a', 'k'], cards: 'single', vocabNew: 20 };
+  a.settings = { scripts: ['hiragana', 'katakana'], rows: ['a', 'k'], cards: 'single', vocabNew: 20, kanjiNew: 3 };
   const file = JSON.parse(JSON.stringify(B.buildExport(a, appItems, 'v0.2')));
   const b = freshStore();
   const sum = B.applyImport(b, file, appItems, known);
@@ -472,6 +472,36 @@ test('backup: vocabulary progress and own mnemonics survive export + import', ()
   B.applyImport(b, file, appItems, { MIN_W: S.MIN_W, MAX_W: S.MAX_W, scripts: ['hiragana', 'katakana'], rows: ['a', 'k'] });
   assert.deepStrictEqual(b.vocab['ねこ'], a.vocab['ねこ']);
   assert.strictEqual(b.vocabOwn['いぬ'], 'mijn eigen');
+});
+
+// ---------- kanji (v0.19) ----------
+require('../js/kanji-data.js');
+const KJ = global.window.KANJI, SPELL = global.window.KANJI_SPELLINGS;
+const IS_KANJI = /[\u4e00-\u9fff]/;
+test('kanji: unique, each with a Dutch keyword and a story', () => {
+  assert.strictEqual(new Set(KJ.map(k => k[0])).size, KJ.length);
+  for (const [k, nl, parts, story] of KJ) {
+    assert.ok([...k].length === 1 && IS_KANJI.test(k), k);
+    assert.ok(nl && story && Array.isArray(parts), k);
+    for (const p of parts) assert.ok(/^\S+ \S/.test(p), `${k}: part "${p}" should be "char name"`);
+  }
+});
+test('kanji: every kanji can be unlocked through a Vocab word, every spelled kanji is taught', () => {
+  const vocabTexts = new Set(vocab.map(w => w.text));
+  const taught = new Set(KJ.map(k => k[0]));
+  const used = new Set();
+  for (const [text, [spelling]] of Object.entries(SPELL)) {
+    assert.ok(vocabTexts.has(text), `${text} is not a Vocab word`);
+    for (const c of spelling) if (IS_KANJI.test(c)) { assert.ok(taught.has(c), `${spelling}: ${c} is not taught`); used.add(c); }
+  }
+  assert.deepStrictEqual(KJ.map(k => k[0]).filter(k => !used.has(k)), []);
+});
+test('kanji: the kana in a spelling (食べる) match the end/start of the reading (たべる)', () => {
+  for (const [text, [spelling]] of Object.entries(SPELL)) {
+    const tail = spelling.replace(/^.*[\u4e00-\u9fff]/u, '');
+    const head = spelling.match(/^[^\u4e00-\u9fff]*/u)[0];
+    assert.ok(text.endsWith(tail) && text.startsWith(head), `${spelling} vs ${text}`);
+  }
 });
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');
