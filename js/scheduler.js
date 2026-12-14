@@ -121,7 +121,20 @@
       const rest = t.slice(pos);
       if (!rest) return { results, parts, state: 'wait', at: i, rest: '' };
       const mine = [item.romaji, ...item.alts];
+      // Small っ (v0.17): right only if the consonant really is doubled ("kk" in gakkou). If not, it
+      // counts as missed WITHOUT eating any letters, so the next kana is still judged fairly.
+      if (item.gem) {
+        const next = items[i + 1];
+        const nextStarts = next ? [next.romaji, ...next.alts].map(r => r[0]) : [];
+        const c = mine.find(x => rest.startsWith(x));
+        if (c && rest.length <= c.length) return { results, parts, state: 'wait', at: i, rest };
+        if (c && nextStarts.includes(rest[c.length])) { results.push('right'); parts.push(c); pos += c.length; }
+        else { results.push('wrong'); parts.push(''); }
+        continue;
+      }
       const hit = mine.filter(r => rest.startsWith(r)).sort((a, b) => b.length - a.length)[0];
+      // Long ー (v0.17): the vowel again (or "-"). Not typed → missed, again without eating letters.
+      if (item.zero && !hit) { results.push('wrong'); parts.push(''); continue; }
       if (hit) {
         // "n" for ん in the middle of a word could still become "nn": wait for the next letter.
         const last = i === items.length - 1;
@@ -156,7 +169,7 @@
     const results = r.results.slice(), parts = r.parts.slice();
     for (let i = r.at; i < items.length; i++) {
       const piece = i === r.at ? r.rest : '';
-      results.push(piece && [items[i].romaji, ...items[i].alts].includes(piece) ? 'right' : 'wrong');
+      results.push(piece && !items[i].gem && [items[i].romaji, ...items[i].alts].includes(piece) ? 'right' : 'wrong');
       parts.push(piece);
     }
     return { results, parts, state: 'done', at: items.length, rest: '' };
@@ -193,7 +206,7 @@
   // つき sounds like "ts(u)ki", ひと like "h(i)to". Returns the positions of those kana in a word.
   // Kept to the safe core of the rule: word-final vowels (です → "des(u)") aren't marked, because for
   // ordinary words that depends on the sentence, and real speech has exceptions (pitch, fast speech).
-  const VOICELESS_IU = /^(k|s|sh|ch|ts|h|f|p)[iu]$/;
+  const VOICELESS_IU = /^(k|s|sh|ch|ts|h|f|p)y?[iu]$/;   // also kyu, hyu, pyu (v0.17)
   const VOICELESS_START = /^(k|s|sh|t|ch|ts|h|f|p)/;
   function whispered(items) {
     const out = [];

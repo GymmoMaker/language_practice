@@ -356,3 +356,15 @@ body.is-preview { border-top: 6px solid transparent; border-image: repeating-lin
 /* whispered vowels (v0.16) */
 .whisper { text-align: center; font-size: .9rem; color: var(--muted); margin-top: 4px; padding: 0 12px; cursor: help; }
 .whisper b { color: var(--ink); }
+
+/* ---------- combos, っ, ー (v0.17) ---------- */
+.marks-intro.three { grid-template-columns: repeat(3, 1fr); max-width: 1000px; }
+@media (max-width: 860px) { .marks-intro.three { grid-template-columns: 1fr; } }
+.mark-card.stacked { flex-direction: column; gap: 6px; }
+.mark-sign.extra { font-size: 2rem; width: auto; text-align: left; white-space: nowrap; }
+.mark-card .small { margin-top: 8px; }
+.grid.combos .grid-row { grid-template-columns: repeat(3, minmax(0, 76px)); }
+.formula .small-k { font-size: 2rem; color: var(--accent); }
+.examples { display: flex; flex-wrap: wrap; gap: 8px; }
+.example { display: flex; flex-direction: column; align-items: center; background: var(--card); box-shadow: var(--shadow); border-radius: 10px; padding: 6px 12px; }
+.example .k { font-family: var(--kana-font); font-size: 1.4rem; }

@@ -425,6 +425,61 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
     await p5.close();
   }
 
+  // combos, っ and ー (v0.17)
+  {
+    const p6 = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    p6.on('pageerror', e => errors.push(e.message));
+    const shot6 = async name => { if (shots) await p6.screenshot({ path: path.join(shots, name + '.png'), fullPage: true }); };
+    await p6.goto(url + '#');
+    await p6.evaluate(() => localStorage.clear());
+    await p6.reload();
+    await p6.waitForTimeout(150);
+    check(await p6.locator('#extra-chips .chip').count() === 3, 'three "combos and more" chips');
+    await p6.goto(url + '#learn/more');
+    await p6.waitForTimeout(150);
+    check(await p6.locator('.mark-card').count() === 3, 'learn page explains combos, っ and ー');
+    check(await p6.locator('#screen-learn .cell').count() === 69, '66 combos + っ ッ ー');
+    await shot6('25-more-learn');
+    await p6.goto(url + '#kana/' + encodeURIComponent('しゃ'));
+    await p6.waitForTimeout(150);
+    check((await p6.textContent('.formula')).includes('し'), 'しゃ card: し + ゃ');
+    check((await p6.textContent('.mark-explain')).includes('sha'), 'しゃ card has the sh note');
+    check(await p6.locator('.example').count() >= 1, 'しゃ card shows example words');
+    await shot6('26-combo-card');
+    await p6.goto(url + '#kana/' + encodeURIComponent('っ'));
+    await p6.waitForTimeout(150);
+    check(await p6.locator('.example').count() >= 3, 'っ card shows example words');
+    await shot6('27-sokuon-card');
+    // quiz: words mode, force がっこう and forget the っ
+    await p6.evaluate(() => { const s = window.__kana.store; s.settings.rows = ['a', 'k', 'sokuon']; s.settings.cards = 'words'; });
+    await p6.goto(url + '#quiz');
+    await p6.waitForTimeout(150);
+    const pool = await p6.evaluate(() => window.__kana.quiz.pool);
+    check(pool.includes('っ'), 'っ is in the pool when selected (words mode)');
+    await p6.evaluate(() => {
+      const q = window.__kana.quiz, B = window.__kana.BY_ID;
+      const items = window.resolveWord(window.splitWord('がっこう'), B);
+      q.card = { items, word: { text: 'がっこう', nl: 'school', romaji: 'gakkou', ids: window.splitWord('がっこう'), items } };
+      document.getElementById('q-box').style.setProperty('--n', 4);
+      document.getElementById('q-kana').innerHTML = items.map(i => `<span class="q-ch">${i.kana}</span>`).join('');
+    });
+    await p6.type('#q-input', 'gakou');
+    await p6.waitForTimeout(100);
+    check(await p6.isVisible('#q-study'), 'forgetting っ is a miss');
+    check(await p6.locator('.wb.bad').count() === 1, 'only っ is red');
+    check((await p6.textContent('#q-study .mark-explain')).includes('gakkou'), 'study explains っ in this word');
+    await shot6('28-sokuon-miss');
+    await p6.click('#q-ok', { delay: 1300 }).catch(() => {});
+    // combos in single-character mode
+    await p6.evaluate(() => { const s = window.__kana.store; s.settings.rows = ['k', 'yoon', 'sokuon']; s.settings.cards = 'single'; });
+    await p6.goto(url + '#');
+    await p6.goto(url + '#quiz');
+    await p6.waitForTimeout(150);
+    const pool2 = await p6.evaluate(() => window.__kana.quiz.pool);
+    check(pool2.includes('きゃ') && !pool2.includes('しゃ') && !pool2.includes('っ'), 'single mode: きゃ yes (k-row on), しゃ no, っ no');
+    await p6.close();
+  }
+
   await browser.close();
   if (errors.length) { console.log(errors.join('\n')); process.exit(1); }
   console.log('smoke test passed');

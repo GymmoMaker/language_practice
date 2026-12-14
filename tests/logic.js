@@ -222,15 +222,22 @@ test('backup: wrong or newer files are refused with a readable message', () => {
 require('../js/words.js');
 require('../js/marks-data.js');
 const marked = global.window.buildMarkedKana(KANA_DATA);
-const allKana = [...items, ...marked];
+require('../js/extras-data.js');
+const BASE_AND_MARKED = Object.fromEntries([...items, ...marked].map(i => [i.kana, i]));
+const extras = global.window.buildExtraKana(BASE_AND_MARKED);
+const allKana = [...items, ...marked, ...extras];
 const BYK = Object.fromEntries(allKana.map(i => [i.kana, i]));
-const READINGS = [...new Set(allKana.flatMap(i => [i.romaji, ...i.alts]))];
-const wordItems = w => [...w].map(k => BYK[k]);
-const allWords = ['hiragana', 'katakana'].flatMap(s => global.window.KANA_WORDS[s].map(([text, nl]) => ({ text, nl, script: s, ids: [...text] })));
+// っ and ー have no reading of their own, so they're not in the list of readings (like the app)
+const READINGS = [...new Set(allKana.filter(i => !i.rule).flatMap(i => [i.romaji, ...i.alts]))];
+const wordItems = w => global.window.resolveWord(global.window.splitWord(w), BYK);
+const allWords = ['hiragana', 'katakana'].flatMap(s => global.window.KANA_WORDS[s].map(([text, nl]) => ({ text, nl, script: s, ids: global.window.splitWord(text) })));
 test('words: only kana the app teaches, of the right script, at least two, with a Dutch meaning, no duplicates', () => {
   for (const w of allWords) {
     assert.ok(w.ids.length >= 2, w.text);
-    for (const k of w.ids) assert.ok(BYK[k] && BYK[k].script === w.script, `${w.text}: ${k} is not a ${w.script} base kana`);
+    for (const k of w.ids) assert.ok(BYK[k] && BYK[k].script === w.script, `${w.text}: ${k} is not a ${w.script} kana the app teaches`);
+    const first = BYK[w.ids[0]], last = BYK[w.ids[w.ids.length - 1]];
+    assert.ok(!first.rule && last.rule !== 'sokuon', `${w.text}: っ/ー can't start a word, っ can't end one`);
+    w.ids.forEach((k, i) => { if (BYK[k].rule === 'sokuon') assert.ok(!/^[aiueon]/.test(BYK[w.ids[i + 1]].romaji || 'a'), `${w.text}: っ before a vowel/n/ー`); });
     assert.ok(w.nl && w.nl.trim(), w.text);
   }
   assert.strictEqual(new Set(allWords.map(w => w.text)).size, allWords.length);
@@ -238,12 +245,13 @@ test('words: only kana the app teaches, of the right script, at least two, with 
 test('words: ん is never followed by a vowel, y- or n-kana (ambiguous in romaji)', () => {
   for (const w of allWords) w.ids.forEach((k, i) => {
     const next = w.ids[i + 1];
-    if (BYK[k].romaji === 'n' && next) assert.ok(!/^[aiueoyn]/.test(BYK[next].romaji), w.text);
+    if (BYK[k].romaji === 'n' && next) assert.ok(BYK[next].rule !== 'long' && !/^[aiueoyn]/.test(BYK[next].romaji), w.text);
   });
 });
 test('words: every kana except を (and ヂ ヅ) appears in at least one word', () => {
   const used = new Set(allWords.flatMap(w => w.ids));
-  const missing = allKana.filter(i => !used.has(i.kana) && i.romaji !== 'wo' && !'ヂヅ'.includes(i.kana)).map(i => i.kana);
+  // combos: many are rare in real words (ヒュ, ピュ…), so only base, marked, っ and ー must all appear
+  const missing = allKana.filter(i => i.kind !== 'combo' && !used.has(i.kana) && i.romaji !== 'wo' && !'ヂヅ'.includes(i.kana)).map(i => i.kana);
   assert.deepStrictEqual(missing, []);
 });
 test('words: the starting set (hiragana vowels) has a few words', () => {
@@ -351,6 +359,48 @@ test('whispered: not next to voiced sounds, not at the end of a word', () => {
 });
 test('whispered: two candidates in a row, only the first', () => {
   assert.deepStrictEqual(S.whispered(wordItems('ききち')), [0]);  // made-up, just the rule
+});
+
+// ---------- combos, っ and ー (v0.17) ----------
+test('extras: 33 combos per script, readings spot-checked', () => {
+  assert.strictEqual(extras.filter(i => i.kind === 'combo' && i.script === 'hiragana').length, 33);
+  assert.strictEqual(extras.filter(i => i.kind === 'combo' && i.script === 'katakana').length, 33);
+  const r = k => BYK[k].romaji;
+  assert.deepStrictEqual(['きゃ', 'しゅ', 'じょ', 'ちゃ', 'ぴょ', 'キュ', 'ジャ', 'リョ'].map(r), ['kya', 'shu', 'jo', 'cha', 'pyo', 'kyu', 'ja', 'ryo']);
+  assert.strictEqual(BYK['ぎゃ'].baseRow, 'g'); assert.strictEqual(BYK['キャ'].baseRow, 'k');
+});
+test('splitWord: small ゃゅょ join the kana before them', () => {
+  assert.deepStrictEqual(global.window.splitWord('とうきょう'), ['と', 'う', 'きょ', 'う']);
+  assert.deepStrictEqual(global.window.splitWord('コンピューター'), ['コ', 'ン', 'ピュ', 'ー', 'タ', 'ー']);
+});
+test('resolveWord: っ reads as the next consonant, ー as the vowel before it', () => {
+  const rom = w => wordItems(w).map(i => i.romaji).join('');
+  assert.strictEqual(rom('がっこう'), 'gakkou');
+  assert.strictEqual(rom('まっちゃ'), 'matcha');
+  assert.strictEqual(rom('コーヒー'), 'koohii');
+  assert.strictEqual(rom('コンピューター'), 'konpyuutaa');
+  assert.strictEqual(rom('はっぴゃく'), 'happyaku');
+});
+test('judgeWord: っ and ー, also with the other spellings', () => {
+  const ok = (word, typed) => { const r = S.judgeWord(wordItems(word), typed, READINGS); return r.state === 'done' && r.results.every(x => x === 'right'); };
+  assert.ok(ok('まっちゃ', 'maccha')); assert.ok(ok('まっちゃ', 'mattya'));
+  assert.ok(ok('コーヒー', 'ko-hi-'));
+  assert.ok(ok('ざっし', 'zassi'));
+  assert.ok(ok('しゃしん', 'syasin'));
+});
+test('judgeWord: forgetting っ or ー only costs that one, the rest of the word still counts', () => {
+  assert.deepStrictEqual(S.judgeWord(wordItems('がっこう'), 'gakou', READINGS).results, ['right', 'wrong', 'right', 'right']);
+  assert.deepStrictEqual(S.judgeWord(wordItems('コーヒー'), 'kohi', READINGS).results.slice(0, 3), ['right', 'wrong', 'right']);
+  assert.deepStrictEqual(S.finishWord(wordItems('コーヒー'), 'kohi', READINGS).results, ['right', 'wrong', 'right', 'wrong']);
+  assert.strictEqual(S.judgeWord(wordItems('がっこう'), 'gak', READINGS).state, 'wait');   // "k" could still become "kk"
+});
+test('judgeWord: き+や for きゃ is wrong, and says what you typed', () => {
+  const r = S.judgeWord(wordItems('きょう'), 'kiyou', READINGS);
+  assert.strictEqual(r.results[0], 'wrong'); assert.strictEqual(r.parts[0], 'ki');
+});
+test('whispered: also before っ and in combos', () => {
+  assert.deepStrictEqual(S.whispered(wordItems('きって')), [0]);   // k(i)tte
+  assert.deepStrictEqual(S.whispered(wordItems('しゅくだい')), [0]);   // sh(u)kudai
 });
 
 console.log(fails ? `\n${fails} failed` : '\nall passed');

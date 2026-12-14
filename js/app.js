@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.16';
+  const VERSION = 'v0.17';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -32,10 +32,18 @@
     ITEMS.push(item);
     BY_ID[m.kana] = item;
   }
+  // Combos (きゃ), small っ and long ー (v0.17): also rules on top of the kana you know.
+  const EXTRAS = window.KANA_EXTRAS;
+  for (const m of window.buildExtraKana(BY_ID)) {
+    const item = Object.assign({ id: m.kana, mnemonics: [] }, m);
+    ITEMS.push(item);
+    BY_ID[m.kana] = item;
+  }
+  const EXTRA_ROWS = [['yoon', 'きゃ combos', EXTRAS.combo.change], ['sokuon', 'っ pause', EXTRAS.sokuon.change], ['long', 'ー long', EXTRAS.long.change + ' (katakana)']];
   const ROW_IDS = ROWS.map(r => r[0]);
-  const ALL_ROW_IDS = [...ROW_IDS, ...MARK_ROWS.map(r => r[0])];
-  // The kana whose mnemonic counts for this one: itself, or the base kana for が, ぱ…
-  const owner = item => item.base ? BY_ID[item.base] : item;
+  const ALL_ROW_IDS = [...ROW_IDS, ...MARK_ROWS.map(r => r[0]), ...EXTRA_ROWS.map(r => r[0])];
+  // The kana whose mnemonic counts for this one: itself, or the base kana for が, ぱ, きゃ (ぎゃ → ぎ → き).
+  const owner = item => item.base ? owner(BY_ID[item.base]) : item;
   const LOOKALIKE = {};
   for (const group of window.KANA_LOOKALIKES) {
     for (const k of group) {
@@ -43,13 +51,18 @@
       for (const other of group) if (other !== k) LOOKALIKE[k].add(other);
     }
   }
-  const inScript = script => ITEMS.filter(i => i.script === script && !i.base);
-  const marksIn = script => ITEMS.filter(i => i.script === script && i.base);
+  const inScript = script => ITEMS.filter(i => i.script === script && !i.base && !i.rule);
+  const marksIn = script => ITEMS.filter(i => i.script === script && i.mark);
+  const combosIn = script => ITEMS.filter(i => i.script === script && i.kind === 'combo');
+  const RULE_ITEMS = ITEMS.filter(i => i.rule);
   // Real words for the quiz (js/words.js). The romaji is built from the kana data.
-  const WORDS = SCRIPTS.flatMap(script => ((window.KANA_WORDS || {})[script] || []).map(([text, nl]) => {
-    const ids = [...text];
-    return { text, nl, script, ids, romaji: ids.map(k => BY_ID[k].romaji).join('') };
-  }));
+  // ids: the word cut into units (きょう → きょ, う); items: with っ/ー given their reading in this word.
+  const makeWord = (text, nl, script) => {
+    const ids = window.splitWord(text);
+    const items = window.resolveWord(ids, BY_ID);
+    return { text, nl, script, ids, items, romaji: items.map(i => i.romaji).join('') };
+  };
+  const WORDS = SCRIPTS.flatMap(script => ((window.KANA_WORDS || {})[script] || []).map(([text, nl]) => makeWord(text, nl, script)));
 
   // ---------- storage ----------
   // The preview site gets its own storage, so testing a preview can never mess up main's progress.
@@ -193,8 +206,11 @@
 
   // ---------- home: quiz setup ----------
   function poolFromSettings() {
-    const { scripts, rows } = store.settings;
-    return ITEMS.filter(i => scripts.includes(i.script) && rows.includes(i.row)).map(i => i.id);
+    const { scripts, rows, cards } = store.settings;
+    return ITEMS.filter(i => scripts.includes(i.script) && rows.includes(i.row) &&
+      (i.kind !== 'combo' || rows.includes(i.baseRow)) &&        // きゃ only when the k-row is on too
+      (!i.rule || (cards || 'words') === 'words'))               // っ and ー only exist inside words
+      .map(i => i.id);
   }
 
   const CARD_MODES = [
@@ -206,7 +222,7 @@
     const st = store.settings;
     const pool = poolFromSettings();
     const nWords = S.wordsInPool(WORDS, pool).length;
-    const unpicked = new Set(pool.map(id => owner(BY_ID[id])).filter(i => !chosen(i))).size;
+    const unpicked = new Set(pool.map(id => owner(BY_ID[id])).filter(i => !i.rule && !chosen(i))).size;
     const progress = SCRIPTS.map(s => {
       const all = inScript(s);
       const n = all.filter(chosen).length;
@@ -245,6 +261,10 @@
           <div class="chips" id="mark-chips">
             ${MARK_ROWS.map(([id, label, , mark]) => `<button class="chip ${st.rows.includes(id) ? 'on' : ''}" data-row="${id}" title="${MARKS[mark].change}">${label}</button>`).join('')}
           </div>
+          <div class="field-label">Combos and more <a class="link-btn" href="#learn/more">how they work</a></div>
+          <div class="chips" id="extra-chips">
+            ${EXTRA_ROWS.map(([id, label, tip]) => `<button class="chip ${st.rows.includes(id) ? 'on' : ''}" data-row="${id}" title="${tip}">${label}</button>`).join('')}
+          </div>
           <div class="field-label">Font style</div>
           <div class="chips" id="font-chips">
             ${FONT_MODES.map(([id, label, tip]) => `<button class="chip ${(st.fonts || 'some') === id ? 'on' : ''}" data-fonts="${id}" title="${tip}">${label}</button>`).join('')}
@@ -282,7 +302,7 @@
       if (i >= 0) { if (list.length > 1) list.splice(i, 1); } else list.push(s.dataset.script);
       save(); renderHome();
     };
-    $('#row-chips').onclick = $('#mark-chips').onclick = e => {
+    $('#row-chips').onclick = $('#mark-chips').onclick = $('#extra-chips').onclick = e => {
       const r = e.target.closest('[data-row]'); if (!r) return;
       const i = st.rows.indexOf(r.dataset.row);
       if (i >= 0) st.rows.splice(i, 1); else st.rows.push(r.dataset.row);
@@ -368,7 +388,7 @@
     return [items];
   }
 
-  const learnTabs = on => [...SCRIPTS.map(s => [s, SCRIPT_NAME[s]]), ['marks', 'が ぱ']]
+  const learnTabs = on => [...SCRIPTS.map(s => [s, SCRIPT_NAME[s]]), ['marks', 'が ぱ'], ['more', 'きゃ っ ー']]
     .map(([s, label]) => `<a class="tab ${s === on ? 'on' : ''}" href="#learn/${s}">${label}</a>`).join('');
 
   // ---------- learn: ゛ and ゜ (v0.15) ----------
@@ -394,6 +414,72 @@
             <span class="k">${i.kana}</span><span class="r">${i.romaji}</span>
           </a>`).join('')}</div>`).join('')}</div>`).join('')}
       <p class="muted center small">A green cell means you've chosen a mnemonic for the kana underneath.</p>`;
+  }
+
+  // ---------- learn: combos, っ, ー (v0.17) ----------
+  function extraCard(key) {
+    const x = EXTRAS[key];
+    return `<div class="mark-card stacked">
+      <div class="mark-sign extra">${x.example}</div>
+      <div><div class="mark-title">${x.name}</div>
+        <div class="mark-change">${x.change}</div>
+        <p>${esc(x.mnemonic)}</p><p class="small muted">${esc(x.tip)}</p></div>
+    </div>`;
+  }
+  const cellFor = i => `<a class="cell ${i.rule || chosen(owner(i)) ? 'picked' : ''} ${i.note ? 'has-note' : ''}" href="#kana/${encodeURIComponent(i.id)}">
+      <span class="k">${i.kana}</span><span class="r">${i.romaji || (i.rule === 'sokuon' ? 'pauze' : 'lang')}</span></a>`;
+
+  function renderExtras() {
+    $('#screen-learn').innerHTML = `
+      <div class="tabs">${learnTabs('more')}</div>
+      <p class="muted center">Three more rules, and you can read almost every word written in kana.</p>
+      <div class="marks-intro three">${extraCard('combo')}${extraCard('sokuon')}${extraCard('long')}</div>
+      ${SCRIPTS.map(script => `<h3 class="center">${SCRIPT_NAME[script]}</h3>
+        <div class="grid combos">${window.KANA_COMBO_BASES.map((_, r) => `<div class="grid-row">${combosIn(script).slice(r * 3, r * 3 + 3).map(cellFor).join('')}</div>`).join('')}</div>
+        <div class="grid combos"><div class="grid-row">${RULE_ITEMS.filter(i => i.script === script).map(cellFor).join('')}</div></div>`).join('')}
+      <p class="muted center small">A green combo means you've chosen a mnemonic for the kana it starts with.</p>`;
+  }
+
+  // Words from the word list that contain this kana (examples on the learn card).
+  const wordsWith = item => WORDS.filter(w => w.ids.includes(item.id));
+  const exampleList = (item, n = 6) => {
+    const ws = wordsWith(item).slice(0, n);
+    return ws.length ? `<div class="field-label">In words</div><div class="examples">${ws.map(w =>
+      `<span class="example"><span class="k">${w.text}</span><b>${w.romaji}</b><span class="muted small">${esc(w.nl)}</span></span>`).join('')}</div>` : '';
+  };
+
+  // Combos (きゃ) and っ/ー: how they're built, the rule, and the mnemonic for the base kana.
+  function extraExplain(item, inQuiz, word) {
+    if (item.rule) {
+      const x = EXTRAS[item.rule];
+      const inThis = word ? `<p class="mark-note">In ${word.text}: <b>${word.romaji}</b>. ${item.rule === 'sokuon'
+        ? `De っ = de <b>${item.romaji}</b> dubbel.` : `De ー = de <b>${item.romaji}</b> nog een keer.`}</p>` : '';
+      return `<div class="mark-rule"><div class="mark-title">${item.kana} · ${x.name}: ${x.change}</div>
+        <p>${esc(x.mnemonic)}</p><p class="small">${esc(x.tip)}</p>${inThis}</div>${inQuiz ? '' : exampleList(item)}`;
+    }
+    const base = BY_ID[item.base];
+    const own = owner(base);
+    const mine = chosen(own);
+    const x = EXTRAS.combo;
+    const ownMn = mine
+      ? `<div class="study-mn">${store.picks[own.id] !== 3 ? pic(own, store.picks[own.id], inQuiz ? 'big' : '') : ''}${langPill(mine.lang)}<span>${esc(mine.text)}</span></div>`
+      : inQuiz
+        ? `<p class="muted small">You haven't chosen a mnemonic for ${own.kana} yet. Tap the one you like:</p>${pickList(own)}`
+        : `<p class="muted">No mnemonic chosen for ${own.kana} yet. <a href="#kana/${encodeURIComponent(own.id)}">Pick one →</a></p>`;
+    return `<div class="formula">
+        <a class="k" href="#kana/${encodeURIComponent(base.id)}">${base.kana}</a><span class="op">+</span>
+        <span class="k small-k">${item.small}</span><span class="op">=</span><span class="k">${item.kana}</span>
+      </div>
+      <p class="center formula-sound"><b>${base.romaji}</b> + <b>${['ya', 'yu', 'yo']['ゃゅょャュョ'.indexOf(item.small) % 3]}</b> → <b>${item.romaji}</b></p>
+      <div class="mark-rule">
+        <div class="mark-title">${x.name}: ${x.change}</div>
+        <p>${esc(x.mnemonic)}</p>
+        <p class="small">${esc(x.tip)}</p>
+        ${item.note ? `<p class="mark-note">${esc(item.note)}</p>` : ''}
+        ${base.mark ? `<p class="small">${base.kana} = ${BY_ID[base.base].kana} met ${base.mark === 'dakuten' ? 'streepjes' : 'rondje'}.</p>` : ''}
+      </div>
+      <div class="field-label">Your mnemonic for ${own.kana} (${own.romaji})</div>
+      ${ownMn}${inQuiz ? '' : exampleList(item)}`;
   }
 
   // How a kana with a mark is built: か + ゛ = が, the rule, notes, and your mnemonic for the base kana.
@@ -423,21 +509,21 @@
   }
 
   function renderMarkCard(item) {
-    const list = marksIn(item.script);
+    const list = item.mark ? marksIn(item.script) : item.kind === 'combo' ? combosIn(item.script) : RULE_ITEMS;
     const idx = list.indexOf(item);
     const prev = list[(idx - 1 + list.length) % list.length];
     const next = list[(idx + 1) % list.length];
     $('#screen-card').innerHTML = `
       <div class="card-top">
-        <a href="#learn/marks">← All が ぱ</a>
+        <a href="#learn/${item.mark ? 'marks' : 'more'}">← All ${item.mark ? 'が ぱ' : 'きゃ っ ー'}</a>
         <span class="muted">${idx + 1} / ${list.length}</span>
       </div>
       <div class="card-hero">
         <a class="arrow" href="#kana/${encodeURIComponent(prev.id)}" aria-label="Previous">‹</a>
-        <div><div class="big-kana">${item.kana}</div><div class="big-romaji">${item.romaji}</div></div>
+        <div><div class="big-kana">${item.kana}</div><div class="big-romaji">${item.romaji || EXTRAS[item.rule].name.toLowerCase()}</div></div>
         <a class="arrow" href="#kana/${encodeURIComponent(next.id)}" aria-label="Next">›</a>
       </div>
-      <div class="mark-explain">${markExplain(item, false)}</div>
+      <div class="mark-explain">${item.mark ? markExplain(item, false) : extraExplain(item, false)}</div>
       <div id="wild" class="wild-box" data-kana="${esc(item.id)}"></div>
     `;
     fillWild(item);
@@ -465,7 +551,7 @@
   function renderCard(id) {
     const item = BY_ID[id];
     if (!item) { location.hash = '#learn/hiragana'; return; }
-    if (item.base) { renderMarkCard(item); return; }
+    if (item.base || item.rule) { renderMarkCard(item); return; }
     const list = inScript(item.script);
     const idx = list.indexOf(item);
     const prev = list[(idx - 1 + list.length) % list.length];
@@ -532,7 +618,7 @@
   const EMPTY_ENTER_GRACE = 500; // ms after a new card in which an empty Enter is ignored
   const MAYBE_WAIT = 900;    // ms to wait after "n" (ん, or the start of na/ni/…) before judging it
   // Every accepted spelling of every kana, for judging answers while typing.
-  const ALL_READINGS = [...new Set(ITEMS.flatMap(i => [i.romaji, ...i.alts]))];
+  const ALL_READINGS = [...new Set(ITEMS.filter(i => !i.rule).flatMap(i => [i.romaji, ...i.alts]))];   // っ/ー have none of their own
 
   const WORD_PAUSE = 1600;   // words: a bit longer, so you can read the meaning
   const WORD_VOICE_MAX = 4000;
@@ -596,12 +682,18 @@
     clearTimeout(quiz.timer);
     clearTimeout(quiz.maybeTimer);
     const rng = Math.random;
-    const id = S.pick(quiz.pool, store.stats, store.turn, quiz.recent, rng);
+    // っ and ー can't be asked on their own: if one is due but no word with it fits, pick again without it.
+    let pool = quiz.pool, id, word;
+    for (;;) {
+      id = S.pick(pool, store.stats, store.turn, quiz.recent, rng);
+      word = quiz.words.length ? S.pickWord(quiz.words, id, store.stats, quiz.recentWords, rng) : null;
+      if (word || !BY_ID[id].rule || pool.length <= 1) break;
+      pool = pool.filter(x => x !== id);
+    }
     quiz.recent.push(id);
     if (quiz.recent.length > 5) quiz.recent.shift();
-    const word = quiz.words.length ? S.pickWord(quiz.words, id, store.stats, quiz.recentWords, rng) : null;
     if (word) { quiz.recentWords.push(word.text); if (quiz.recentWords.length > 8) quiz.recentWords.shift(); }
-    const items = word ? word.ids.map(k => BY_ID[k]) : [BY_ID[id]];
+    const items = word ? word.items : [BY_ID[id]];
     quiz.card = { items, word };
     quiz.phase = 'ask';
     $('#q-card').className = 'quiz-card';
@@ -733,17 +825,19 @@
   // inWord: part of a word card, so it gets its own little heading.
   function kanaStudy(item, part, inWord) {
     // Did they type the reading of another kana (in the same script)? Then show that one too.
-    const mixed = part ? ITEMS.find(i => i.script === item.script && i !== item && S.isCorrect(i, part)) : null;
-    const mine = item.base ? null : chosen(item);
+    const mixed = part && !item.rule ? ITEMS.find(i => i.script === item.script && i.id !== item.id && !i.rule && S.isCorrect(i, part)) : null;
+    const built = item.base || item.rule;
+    const mine = built ? null : chosen(item);
 
-    const mnBlock = item.base ? `<div class="mark-explain">${markExplain(item, true)}</div>` : mine
+    const mnBlock = built ? `<div class="mark-explain">${item.mark ? markExplain(item, true) : extraExplain(item, true, quiz.card.word)}</div>` : mine
       ? `<div class="study-mn">${store.picks[item.id] !== 3 ? pic(item, store.picks[item.id], 'big') : ''}${langPill(mine.lang)}<span>${esc(mine.text)}</span></div>`
       : `<p class="muted small">You haven't chosen a mnemonic for this one yet. Tap the one you like:</p>
          ${pickList(item)}`;
 
     const other = mixed ? (() => {
-      const m = mixed.base   // typed e.g. "ga" for か: explain the mark instead of a mnemonic
+      const m = mixed.mark   // typed e.g. "ga" for か: explain the mark instead of a mnemonic
         ? { text: `${mixed.base} with ${MARKS[mixed.mark].name}: ${MARKS[mixed.mark].change}` }
+        : mixed.kind === 'combo' ? { text: `${mixed.base} + small ${mixed.small}: ${EXTRAS.combo.change}` }
         : chosen(mixed) || mixed.mnemonics[0];
       return `<div class="confuse">
         <div class="confuse-side"><span class="k">${item.kana}</span><b>${item.romaji}</b><span class="muted small">this one</span></div>
@@ -753,7 +847,8 @@
     })() : '';
 
     return `<div class="kana-study">
-      ${inWord ? `<div class="study-sub"><span class="k">${item.kana}</span> = <b>${item.romaji}</b>${part ? `, not “${esc(part)}”` : ''}</div>` : ''}
+      ${inWord ? `<div class="study-sub"><span class="k">${item.kana}</span> = ${item.rule === 'sokuon' ? `double <b>${item.romaji}${item.romaji}</b>`
+        : item.rule === 'long' ? `long <b>${item.romaji}${item.romaji}</b>` : `<b>${item.romaji}</b>`}${part ? `, not “${esc(part)}”` : item.rule ? ' (missed)' : ''}</div>` : ''}
       ${VARIANTS[item.kana] ? variantBox(item, quiz.font) : quiz.font !== Fonts.TEXTBOOK ? `<div class="textbook-compare">
         <span class="k" style='font-family:${Fonts.css(quiz.font)}'>${item.kana}</span><span class="arrow-eq">=</span><span class="k">${item.kana}</span>
         <span class="muted small">Same character, in the textbook shape your mnemonic describes.</span></div>` : ''}
@@ -852,8 +947,8 @@
       const id = decodeURIComponent(location.hash.slice(6));
       const item = BY_ID[id];
       if (!item) return;
-      if (['1', '2', '3'].includes(e.key) && !item.base) setPick(item, Number(e.key) - 1);
-      const list = item.base ? marksIn(item.script) : inScript(item.script);
+      if (['1', '2', '3'].includes(e.key) && !item.base && !item.rule) setPick(item, Number(e.key) - 1);
+      const list = item.mark ? marksIn(item.script) : item.kind === 'combo' ? combosIn(item.script) : item.rule ? RULE_ITEMS : inScript(item.script);
       const idx = list.indexOf(item);
       if (e.key === 'ArrowRight') location.hash = '#kana/' + encodeURIComponent(list[(idx + 1) % list.length].id);
       if (e.key === 'ArrowLeft') location.hash = '#kana/' + encodeURIComponent(list[(idx - 1 + list.length) % list.length].id);
@@ -867,6 +962,7 @@
     if (h.startsWith('#learn/')) {
       const s = h.slice(7);
       if (s === 'marks') renderMarks();
+      else if (s === 'more') renderExtras();
       else renderLearn(SCRIPTS.includes(s) ? s : 'hiragana');
       show('screen-learn');
     } else if (h.startsWith('#kana/')) {
