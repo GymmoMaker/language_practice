@@ -2,7 +2,7 @@
 
 Notes for Claude (or any AI assistant). The player brings the ideas, the assistant does the coding. Explain IT things in basic terms. Be a sparring partner: critical where it helps, never disagreeing just for the sake of it. Warm tone, humour welcome.
 
-Last updated: 2026-12-14 (v0.16)
+Last updated: 2026-12-14 (v0.16, merged to main)
 
 ## Purpose
 
@@ -53,6 +53,20 @@ Static site, no build step, no dependencies: `index.html`, `style.css`, `js/`. P
 - **Backup file** (v0.2, `js/backup.js`): "Download backup" / "Load backup…" on the home screen. JSON with `format: "language-practice/kana-progress"`, `formatVersion: 1`. Keyed by the kana character, stores the picked mnemonic's TEXT (not its number), own mnemonics, stats and quiz settings. Loading matches picks by text; a text that no longer exists becomes an own mnemonic. **Future versions must keep loading formatVersion 1 files** (the player relies on this to avoid re-picking 92 times). Add fields freely; bump formatVersion only when old fields change meaning, and keep a converter for older files.
 - **Pictures** (v0.4-v0.7): all 92 kana × 3 options = 276 pictures done. Key = kana + option number, and option order is [original Dutch, new 1, new 2] from v0.3; double-check the mapping when drawing (v0.7 caught シ and ヒ drawn in the wrong slots). The player likes the doodle style and wants a picture for **all three** options of every kana; the rest is still to be drawn. Since v0.5 the three options are shown **side by side** with a big picture on top (phones: swipe sideways), because the thumbnails were too small; own mnemonic box below. Kana without pictures keep the plain list. `js/illustrations.js`, keyed `kana + option number` (`あ1`). Drawn as SVG on top of the kana outline from `js/kana-glyphs.js` (Noto Sans CJK JP Medium outlines, OFL, made by `tools/extract-glyphs.py`), so props line up with the strokes whatever font the browser has. Text before `|||` is drawn behind the kana, the rest in front. Shown as thumbnails on the mnemonic options and big in the quiz study panel. Check placement with `node tools/sheet.js OUT.png "あいう" [grid]`. When a mnemonic text changes, its picture must change too.
 - Font: Klee One (Google Fonts), a handwriting-style font, so kana look like the textbook shapes the mnemonics describe. Falls back to system Japanese fonts offline.
+
+## Design considerations (why things are the way they are)
+
+Agreed with the player along the way; keep these in mind before changing the design.
+
+- **Recall over recognition**: answers are typed, not multiple choice. Harder, but a much stronger memory test.
+- **The mnemonic is the centre**: a miss stops the quiz until you've looked at the mnemonic again (elaborative encoding at the moment it's most useful). Self-made mnemonics are allowed because they tend to stick best.
+- **Spacing, not cramming**: a missed kana comes back after 3-5 other cards, not instantly (instant would only test short-term memory), and returns to normal after 3 right in a row (a miss must clearly wear off, or it feels like punishment).
+- **Words are a vehicle, the kana stays the unit** (v0.14): the scheduler still picks which kana is due and a word is chosen around it, so spacing keeps working, and stats stay per kana so one slip in a word doesn't count against the kana you did know. Reading whole words builds chunks (kana that often go together) and gives a bit of vocabulary for free. Dutch meanings, because that's the player's language.
+- **Rules instead of more mnemonics** (v0.15): the 50 kana with ゛/゜ are "base kana + rule", not 150 new mnemonics. Less to learn, matches how the writing system really works, and every が is also a retrieval of your か mnemonic. The same approach is planned for combos (きゃ) and っ/ー.
+- **Honest about uncertainty** (v0.16): the whisper tip only marks the safe core of the devoicing rule and says "meestal", because real speech has exceptions. Better a tip that's right 95% of the time and says so than a confident one that's sometimes wrong.
+- **Real-world shapes** (v0.10-v0.12): font variety so kana are recognised outside the textbook font, and mnemonics must hold up in both print and handwritten forms.
+- **Start small**: the default quiz is just the hiragana vowels. Adding rows is the player's choice.
+- **Never lose the player's work**: picks are stored by text (survive mnemonic edits), backups of formatVersion 1 must always load.
 
 ## Workflow
 
