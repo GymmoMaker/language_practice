@@ -218,5 +218,99 @@ test('backup: wrong or newer files are refused with a readable message', () => {
   assert.deepStrictEqual(s.stats, {});
 });
 
+// ---------- words (v0.14) ----------
+require('../js/words.js');
+const BYK = Object.fromEntries(items.map(i => [i.kana, i]));
+const READINGS = [...new Set(items.flatMap(i => [i.romaji, ...i.alts]))];
+const wordItems = w => [...w].map(k => BYK[k]);
+const allWords = ['hiragana', 'katakana'].flatMap(s => global.window.KANA_WORDS[s].map(([text, nl]) => ({ text, nl, script: s, ids: [...text] })));
+test('words: only base kana of the right script, at least two, with a Dutch meaning, no duplicates', () => {
+  for (const w of allWords) {
+    assert.ok(w.ids.length >= 2, w.text);
+    for (const k of w.ids) assert.ok(BYK[k] && BYK[k].script === w.script, `${w.text}: ${k} is not a ${w.script} base kana`);
+    assert.ok(w.nl && w.nl.trim(), w.text);
+  }
+  assert.strictEqual(new Set(allWords.map(w => w.text)).size, allWords.length);
+});
+test('words: ん is never followed by a vowel, y- or n-kana (ambiguous in romaji)', () => {
+  for (const w of allWords) w.ids.forEach((k, i) => {
+    const next = w.ids[i + 1];
+    if (BYK[k].romaji === 'n' && next) assert.ok(!/^[aiueoyn]/.test(BYK[next].romaji), w.text);
+  });
+});
+test('words: every kana except を appears in at least one word', () => {
+  const used = new Set(allWords.flatMap(w => w.ids));
+  const missing = items.filter(i => !used.has(i.kana) && i.romaji !== 'wo').map(i => i.kana);
+  assert.deepStrictEqual(missing, []);
+});
+test('words: the starting set (hiragana vowels) has a few words', () => {
+  const pool = items.filter(i => i.script === 'hiragana' && i.row === 'a').map(i => i.kana);
+  assert.ok(S.wordsInPool(allWords, pool).length >= 5);
+});
+test('judgeWord: typing the full reading of every word is all right', () => {
+  for (const w of allWords) {
+    const its = wordItems(w.text);
+    const r = S.judgeWord(its, its.map(i => i.romaji).join(''), READINGS);
+    assert.strictEqual(r.state, 'done', w.text);
+    assert.ok(r.results.every(x => x === 'right'), w.text);
+  }
+});
+test('judgeWord: alternative spellings, and nn for ん', () => {
+  const ok = (word, typed) => { const r = S.judgeWord(wordItems(word), typed, READINGS); return r.state === 'done' && r.results.every(x => x === 'right'); };
+  assert.ok(ok('すし', 'susi'));
+  assert.ok(ok('ちかてつ', 'tikatetu'));
+  assert.ok(ok('せんせい', 'sennsei'));
+  assert.ok(ok('かんたん', 'kantann'));
+  assert.ok(ok('ほん', 'hon'));
+});
+test('judgeWord: one wrong kana in the middle, the rest still counts', () => {
+  const r = S.judgeWord(wordItems('はなし'), 'hamashi', READINGS);
+  assert.deepStrictEqual(r.results, ['right', 'wrong', 'right']);
+  assert.deepStrictEqual(r.parts, ['ha', 'ma', 'shi']);
+  const r2 = S.judgeWord(wordItems('いぬ'), 'ixnu', READINGS);   // a typo: "x" can't be anything
+  assert.deepStrictEqual(r2.results, ['right', 'wrong']);
+});
+test('judgeWord: waits halfway, and while "n" could still become "nn"', () => {
+  assert.strictEqual(S.judgeWord(wordItems('すし'), 'sus', READINGS).state, 'wait');
+  const r = S.judgeWord(wordItems('せんせい'), 'sen', READINGS);
+  assert.strictEqual(r.state, 'wait'); assert.deepStrictEqual(r.results, ['right']);
+  assert.deepStrictEqual(S.judgeWord(wordItems('せんせい'), 'sens', READINGS).results, ['right', 'right']);
+});
+test('judgeWord: a stray "n" for another kana is cut off when the next kana starts', () => {
+  const r = S.judgeWord(wordItems('かき'), 'nki', READINGS);
+  assert.deepStrictEqual(r.results, ['wrong', 'right']);
+  assert.deepStrictEqual(r.parts, ['n', 'ki']);
+});
+test('finishWord: Enter or "don\'t know" counts the rest as wrong', () => {
+  assert.deepStrictEqual(S.finishWord(wordItems('さかな'), 'sa', READINGS).results, ['right', 'wrong', 'wrong']);
+  assert.deepStrictEqual(S.finishWord(wordItems('さかな'), '', READINGS).results, ['wrong', 'wrong', 'wrong']);
+  assert.deepStrictEqual(S.finishWord(wordItems('みかん'), 'mika', READINGS).results, ['right', 'right', 'wrong']);
+});
+test('single kana through judgeWord behaves like before', () => {
+  const ka = [BYK['か']];
+  assert.deepStrictEqual(S.finishWord(ka, 'ka', READINGS).results, ['right']);
+  assert.strictEqual(S.judgeWord(ka, 'sa', READINGS).results[0], 'wrong');
+  assert.strictEqual(S.judgeWord(ka, 'n', READINGS).state, 'maybe');
+  assert.strictEqual(S.judgeWord([BYK['ん']], 'n', READINGS).results[0], 'right');
+});
+test('pickWord: always contains the target, avoids recent words, null when none fits', () => {
+  const pool = items.filter(i => i.script === 'hiragana').map(i => i.kana);
+  const ws = S.wordsInPool(allWords, pool);
+  const rng = S.seeded(5);
+  for (let n = 0; n < 200; n++) {
+    const target = pool[Math.floor(rng() * pool.length)];
+    const w = S.pickWord(ws, target, {}, ['さかな'], rng);
+    if (w) { assert.ok(w.ids.includes(target)); if (target === 'さ' && ws.filter(x => x.ids.includes('さ')).length > 1) assert.notStrictEqual(w.text, 'さかな'); }
+  }
+  assert.strictEqual(S.pickWord(ws, 'を', {}, [], rng), null);
+});
+test('pickWord: words with tricky kana come up more', () => {
+  const ws = [{ text: 'あい', ids: ['あ', 'い'] }, { text: 'あお', ids: ['あ', 'お'] }];
+  const stats = { 'あ': S.newStat(), 'い': S.newStat(), 'お': Object.assign(S.newStat(), { w: 16 }) };
+  const rng = S.seeded(9); let ao = 0;
+  for (let n = 0; n < 1000; n++) if (S.pickWord(ws, 'あ', stats, [], rng).text === 'あお') ao++;
+  assert.ok(ao > 800, ao);
+});
+
 console.log(fails ? `\n${fails} failed` : '\nall passed');
 process.exit(fails ? 1 : 0);

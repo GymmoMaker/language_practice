@@ -33,7 +33,7 @@
       appVersion,
       exportedAt: (now || new Date()).toISOString(),
       note: 'Kana Practice backup. Load it with "Load backup" on the home screen.',
-      settings: { scripts: store.settings.scripts.slice(), rows: store.settings.rows.slice() },
+      settings: { scripts: store.settings.scripts.slice(), rows: store.settings.rows.slice(), cards: store.settings.cards || 'words' },
       kana,
     };
   }
@@ -90,6 +90,7 @@
       const rows = st.rows.filter(x => known.rows.includes(x));
       if (scripts.length) store.settings.scripts = scripts;
       store.settings.rows = rows;
+      if (st.cards === 'words' || st.cards === 'single') store.settings.cards = st.cards;   // v0.14; older files: keep current
     }
     return sum;
   }

@@ -102,6 +102,92 @@
     return 'wrong';
   }
 
+  // ---------- words (v0.14) ----------
+  // A word card is judged kana by kana, so a miss on one kana doesn't count against the others.
+  // The typed text is cut into pieces, one per kana, left to right:
+  //   - if it starts with a spelling of the expected kana, that piece is right (longest spelling wins,
+  //     so "nn" for ん is taken whole; the word list makes sure that can't swallow the next kana)
+  //   - otherwise the piece grows letter by letter until judgeTyping calls it wrong; that piece is
+  //     wrong and the next kana starts after it. If the letters only went wrong because the NEXT
+  //     kana started ("n" then "k"), the piece is cut before that letter.
+  // Returns { results: ['right'|'wrong', …], parts: [typed piece per judged kana],
+  //           state: 'done' | 'wait' | 'maybe', at: index of the kana still being typed, rest: its letters }
+  function judgeWord(items, typed, allReadings) {
+    const t = normalise(typed);
+    const results = [], parts = [];
+    let pos = 0;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const rest = t.slice(pos);
+      if (!rest) return { results, parts, state: 'wait', at: i, rest: '' };
+      const mine = [item.romaji, ...item.alts];
+      const hit = mine.filter(r => rest.startsWith(r)).sort((a, b) => b.length - a.length)[0];
+      if (hit) {
+        // "n" for ん in the middle of a word could still become "nn": wait for the next letter.
+        const last = i === items.length - 1;
+        if (!last && rest === hit && mine.some(r => r.length > hit.length && r.startsWith(rest)))
+          return { results, parts, state: 'wait', at: i, rest };
+        results.push('right'); parts.push(hit); pos += hit.length;
+        continue;
+      }
+      let cut = 0, verdict = 'wait';
+      for (let len = 1; len <= rest.length; len++) {
+        const buf = rest.slice(0, len);
+        const v = judgeTyping(item, buf, allReadings);
+        if (v === 'wrong') {
+          const prev = rest.slice(0, len - 1);
+          cut = !allReadings.includes(buf) && prev && allReadings.includes(prev) ? len - 1 : len;
+          verdict = 'wrong';
+          break;
+        }
+        verdict = v;
+      }
+      if (verdict !== 'wrong') return { results, parts, state: verdict === 'maybe' ? 'maybe' : 'wait', at: i, rest };
+      results.push('wrong'); parts.push(rest.slice(0, cut)); pos += cut;
+    }
+    return { results, parts, state: 'done', at: items.length, rest: t.slice(pos) };
+  }
+
+  // Enter, "Don't know" or the pause after "n": judge whatever is typed now.
+  // The kana being typed counts as right only if its letters are a full spelling; the rest are wrong.
+  function finishWord(items, typed, allReadings) {
+    const r = judgeWord(items, typed, allReadings);
+    if (r.state === 'done') return r;
+    const results = r.results.slice(), parts = r.parts.slice();
+    for (let i = r.at; i < items.length; i++) {
+      const piece = i === r.at ? r.rest : '';
+      results.push(piece && [items[i].romaji, ...items[i].alts].includes(piece) ? 'right' : 'wrong');
+      parts.push(piece);
+    }
+    return { results, parts, state: 'done', at: items.length, rest: '' };
+  }
+
+  // Words that can be built entirely from the kana in the pool.
+  // words: [{ text, ids: [kana, …] }]
+  function wordsInPool(words, pool) {
+    const inPool = new Set(pool);
+    return words.filter(w => w.ids.every(id => inPool.has(id)));
+  }
+
+  // A word that contains `target` (the kana the scheduler picked). Words full of tricky kana are
+  // preferred: weight = the average weight of its kana. The last few words are avoided when possible.
+  // Returns null if no word fits: the app then shows the kana on its own.
+  function pickWord(words, target, stats, recentWords, rng) {
+    let options = words.filter(w => w.ids.includes(target));
+    if (!options.length) return null;
+    const fresh = options.filter(w => !recentWords.includes(w.text));
+    if (fresh.length) options = fresh;
+    const weight = w => w.ids.reduce((sum, id) => sum + weightOf(stats[id]), 0) / w.ids.length;
+    let total = 0;
+    for (const w of options) total += weight(w);
+    let r = rng() * total;
+    for (const w of options) {
+      r -= weight(w);
+      if (r < 0) return w;
+    }
+    return options[options.length - 1];
+  }
+
   // Small seeded random generator for tests (mulberry32).
   function seeded(seed) {
     let a = seed >>> 0;
@@ -118,7 +204,8 @@
   // answered right enough times is no longer tricky.
   const isTricky = stat => !!stat && stat.wrong > 0 && stat.w > MIN_W;
 
-  const api = { newStat, record, pick, isCorrect, judgeTyping, normalise, seeded, weightOf, isTricky,
+  const api = { newStat, record, pick, isCorrect, judgeTyping, judgeWord, finishWord, wordsInPool, pickWord,
+    normalise, seeded, weightOf, isTricky,
     MIN_W, MAX_W, UNSEEN_W, BACK_TO_NORMAL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Scheduler = api;

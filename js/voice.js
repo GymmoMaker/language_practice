@@ -26,10 +26,12 @@
   }
 
   // onEnd (optional) is called when the voice has finished speaking.
-  function speak(kana, onEnd) {
+  // asIs: speak the text exactly as written (whole words: no particle problem there, and the
+  // hiragana spelling gives the voice the most natural reading).
+  function speak(kana, onEnd, asIs) {
     if (!voice) return false;
     speechSynthesis.cancel();             // stop whatever is still being said
-    const u = new SpeechSynthesisUtterance(toKatakana(kana));
+    const u = new SpeechSynthesisUtterance(asIs ? kana : toKatakana(kana));
     u.voice = voice;
     u.lang = voice.lang;
     u.rate = 0.8;                         // a bit slower than normal, so the sound is clear

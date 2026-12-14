@@ -93,6 +93,10 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
   await click('[data-fonts="lots"]');
   check(await page.evaluate(() => JSON.parse(localStorage.getItem('kana-practice-v1')).settings.fonts) === 'lots', 'font style is saved');
   await click('[data-fonts="some"]');
+  // cards: words by default (v0.14); the single-kana checks below switch to single characters
+  check(await page.getAttribute('[data-cards="words"]', 'class').then(c => c.includes('on')), '"Words" is the default');
+  check(/\d+ words they can make/.test(await page.textContent('#pool-note')), 'home says how many words fit');
+  await click('[data-cards="single"]');
 
   // quiz with only the vowel row (default)
   await page.goto(url + '#');
@@ -217,6 +221,8 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
     });
     await p2.goto(url + '#');
     await p2.evaluate(() => localStorage.clear());
+    await p2.reload();
+    await p2.click('[data-cards="single"]');
     await p2.goto(url + '#quiz');
     await p2.waitForTimeout(150);
     const data = await p2.evaluate(() => Object.fromEntries(window.__kana.ITEMS.map(i => [i.kana, i.romaji])));
@@ -250,6 +256,79 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
   await page.waitForTimeout(150);
   check(await page.locator('#q-sound').isDisabled(), 'no Japanese voice → sound button disabled');
   check(!(await page.isVisible('#q-say')), 'no Japanese voice → no "Hear it" button');
+
+  // word cards (v0.14)
+  {
+    const p3 = await browser.newPage({ viewport: { width: 900, height: 900 } });
+    p3.on('pageerror', e => errors.push(e.message));
+    const shot3 = async name => { if (shots) await p3.screenshot({ path: path.join(shots, name + '.png'), fullPage: true }); };
+    await p3.goto(url + '#');
+    await p3.evaluate(() => localStorage.clear());
+    await p3.goto(url + '#quiz');
+    await p3.waitForTimeout(150);
+    const card = () => p3.evaluate(() => { const c = window.__kana.quiz.card; return { kana: c.items.map(i => i.kana), romaji: c.items.map(i => i.romaji), word: c.word && c.word.text }; });
+    let c = await card();
+    check(!!c.word && c.kana.length >= 2, 'vowel row gives word cards: ' + c.kana.join(''));
+    check(c.kana.every(k => 'あいうえお'.includes(k)), 'word uses only the selected row');
+    check((await p3.getAttribute('#q-box', 'class')).includes('word'), 'word card styling');
+    await p3.type('#q-input', c.romaji[0]);
+    await p3.waitForTimeout(50);
+    check(await p3.locator('.q-ch.ok').count() === 1, 'first kana turns green while typing');
+    check(await p3.locator('.q-ch.cur').count() === 1, 'next kana is underlined');
+    await shot3('16-word-typing');
+    await p3.type('#q-input', c.romaji.slice(1).join(''));
+    await p3.waitForTimeout(50);
+    check(await p3.isVisible('.quiz-card.right'), 'whole word right turns green');
+    check((await p3.textContent('#q-reveal')).includes(' '), 'meaning shown after the word');
+    await shot3('17-word-right');
+    check((await p3.textContent('#q-score')) === '1 / 1', 'a word counts as one card');
+    await p3.waitForTimeout(1700);
+    // wrong: the first kana right, the second wrong
+    c = await card();
+    const wrong2 = c.romaji[1] === 'i' ? 'u' : 'i';
+    await p3.type('#q-input', c.romaji[0] + wrong2 + c.romaji.slice(2).join(''));
+    await p3.waitForTimeout(100);
+    check(await p3.isVisible('#q-study'), 'study panel after a wrong word');
+    check(await p3.locator('.wb').count() === c.kana.length, 'breakdown shows every kana of the word');
+    check(await p3.locator('.wb.bad').count() === 1, 'only the missed kana is marked red');
+    check(await p3.locator('.kana-study').count() === 1, 'one study block: only the missed kana');
+    check(await p3.locator('.kana-study .mn[data-qpick]').count() === 3, 'no pick yet → three to choose from');
+    await shot3('18-word-wrong');
+    await p3.click('.kana-study .mn[data-qpick="0"]');
+    check(await p3.locator('.kana-study .study-mn').count() === 1, 'picking in a word study works');
+    const stats = await p3.evaluate(() => window.__kana.store.stats);
+    check(stats[c.kana[1]].wrong === 1, 'missed kana recorded as wrong');
+    if (c.kana[0] !== c.kana[1]) check(stats[c.kana[0]].right >= 1 && stats[c.kana[0]].wrong === 0, 'right kana in the same word recorded as right');
+    await p3.waitForTimeout(100);
+    await p3.click('#q-ok');
+    await p3.waitForTimeout(100);
+    // "Don't know" after typing part of the word: typed part still counts
+    c = await card();
+    await p3.type('#q-input', c.romaji[0]);
+    await p3.click('#q-skip');
+    await p3.waitForTimeout(100);
+    check(await p3.locator('.wb.ok').count() >= 1 && await p3.locator('.wb.bad').count() >= 1, "Don't know: typed kana right, the rest wrong");
+    await p3.setViewportSize({ width: 390, height: 844 });
+    await shot3('19-word-wrong-phone');
+    // a long word fits the card
+    await p3.goto(url + '#');
+    await p3.evaluate(() => { const s = window.__kana.store; s.settings.rows = ['a','k','s','t','n','h','m','y','r','w']; s.settings.scripts = ['hiragana']; });
+    await p3.goto(url + '#quiz');
+    await p3.waitForTimeout(150);
+    await p3.evaluate(() => {
+      const q = window.__kana.quiz, B = window.__kana.BY_ID;
+      q.card = { items: [...'しんかんせん'].map(k => B[k]), word: { text: 'しんかんせん', nl: 'hogesnelheidstrein', romaji: 'shinkansen', ids: [...'しんかんせん'] } };
+      document.getElementById('q-box').style.setProperty('--n', 6);
+      document.getElementById('q-kana').innerHTML = q.card.items.map(i => `<span class="q-ch">${i.kana}</span>`).join('');
+    });
+    const fits = await p3.evaluate(() => document.getElementById('q-kana').getBoundingClientRect().width <= document.getElementById('q-card').getBoundingClientRect().width);
+    check(fits, 'six-kana word fits on a phone');
+    await p3.type('#q-input', 'shinkansen');
+    await p3.waitForTimeout(50);
+    check(await p3.isVisible('.quiz-card.right'), 'しんかんせん typed with single n is right');
+    await shot3('20-long-word-phone');
+    await p3.close();
+  }
 
   await browser.close();
   if (errors.length) { console.log(errors.join('\n')); process.exit(1); }

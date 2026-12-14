@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.13';
+  const VERSION = 'v0.14';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -32,6 +32,11 @@
     }
   }
   const inScript = script => ITEMS.filter(i => i.script === script);
+  // Real words for the quiz (js/words.js). The romaji is built from the kana data.
+  const WORDS = SCRIPTS.flatMap(script => ((window.KANA_WORDS || {})[script] || []).map(([text, nl]) => {
+    const ids = [...text];
+    return { text, nl, script, ids, romaji: ids.map(k => BY_ID[k].romaji).join('') };
+  }));
 
   // ---------- storage ----------
   // The preview site gets its own storage, so testing a preview can never mess up main's progress.
@@ -41,7 +46,7 @@
   const KEY = IS_PREVIEW ? 'kana-practice-preview-v1' : MAIN_KEY;
   const defaults = () => ({
     v: 1, picks: {}, pickText: {}, custom: {}, stats: {}, turn: 0,
-    settings: { scripts: ['hiragana'], rows: ['a'], sound: true, fonts: 'some' },
+    settings: { scripts: ['hiragana'], rows: ['a'], sound: true, fonts: 'some', cards: 'words' },
   });
   function load() {
     try {
@@ -179,9 +184,15 @@
     return ITEMS.filter(i => scripts.includes(i.script) && rows.includes(i.row)).map(i => i.id);
   }
 
+  const CARD_MODES = [
+    ['words', 'Words', 'Real words made from the kana in your rows, so you learn which kana go together. Falls back to single characters when no word fits.'],
+    ['single', 'Single characters', 'One kana at a time'],
+  ];
+
   function renderHome() {
     const st = store.settings;
     const pool = poolFromSettings();
+    const nWords = S.wordsInPool(WORDS, pool).length;
     const unpicked = pool.filter(id => !chosen(BY_ID[id])).length;
     const progress = SCRIPTS.map(s => {
       const all = inScript(s);
@@ -221,7 +232,11 @@
           <div class="chips" id="font-chips">
             ${FONT_MODES.map(([id, label, tip]) => `<button class="chip ${(st.fonts || 'some') === id ? 'on' : ''}" data-fonts="${id}" title="${tip}">${label}</button>`).join('')}
           </div>
-          <p class="muted small" id="pool-note">${pool.length} characters in the quiz${unpicked ? ` · ${unpicked} without a chosen mnemonic (you'll see all three when you miss them)` : ''}</p>
+          <div class="field-label">Cards</div>
+          <div class="chips" id="card-chips">
+            ${CARD_MODES.map(([id, label, tip]) => `<button class="chip ${(st.cards || 'words') === id ? 'on' : ''}" data-cards="${id}" title="${tip}">${label}</button>`).join('')}
+          </div>
+          <p class="muted small" id="pool-note">${pool.length} characters${(st.cards || 'words') === 'words' ? ` · ${nWords} word${nWords === 1 ? '' : 's'} they can make` : ''} in the quiz${unpicked ? ` · ${unpicked} without a chosen mnemonic (you'll see all three when you miss them)` : ''}</p>
           <button class="btn btn-primary" id="start" ${pool.length ? '' : 'disabled'}>Start quiz</button>
         </div>
       </div>
@@ -259,6 +274,11 @@
     $('#font-chips').onclick = e => {
       const c = e.target.closest('[data-fonts]'); if (!c) return;
       st.fonts = c.dataset.fonts;
+      save(); renderHome();
+    };
+    $('#card-chips').onclick = e => {
+      const c = e.target.closest('[data-cards]'); if (!c) return;
+      st.cards = c.dataset.cards;
       save(); renderHome();
     };
     $('#rows-all').onclick = () => {
@@ -421,17 +441,21 @@
   // Every accepted spelling of every kana, for judging answers while typing.
   const ALL_READINGS = [...new Set(ITEMS.flatMap(i => [i.romaji, ...i.alts]))];
 
+  const WORD_PAUSE = 1600;   // words: a bit longer, so you can read the meaning
+  const WORD_VOICE_MAX = 4000;
+
   function startQuiz() {
     const pool = poolFromSettings();
     if (!pool.length) { location.hash = '#'; return; }
-    quiz = { pool, recent: [], current: null, phase: 'ask', answered: 0, correct: 0, streak: 0, best: 0, missed: {}, timer: null };
+    quiz = { pool, recent: [], card: null, phase: 'ask', answered: 0, correct: 0, streak: 0, best: 0, missed: {}, timer: null,
+      words: (store.settings.cards || 'words') === 'words' ? S.wordsInPool(WORDS, pool) : [], recentWords: [] };
     $('#screen-quiz').innerHTML = `
       <div class="quiz-top">
         <button class="btn btn-ghost" id="q-stop">■ Stop</button>
         <div class="score"><button class="btn btn-ghost sound-toggle" id="q-sound"></button><span id="q-score">0 / 0</span><span id="q-streak" class="streak"></span></div>
       </div>
       <div class="quiz-card" id="q-card">
-        <div class="q-kana"><span class="q-glyph" id="q-kana"></span></div>
+        <div class="q-kana" id="q-box"><span class="q-glyph" id="q-kana"></span></div>
         <div class="q-reveal" id="q-reveal"></div>
         <div class="q-font muted small" id="q-font"></div>
       </div>
@@ -454,24 +478,32 @@
       if (!typed.trim() && Date.now() - quiz.shownAt < EMPTY_ENTER_GRACE) return;
       answer(typed);
     };
-    $('#q-skip').onclick = () => answer('');
+    $('#q-skip').onclick = () => answer($('#q-input').value);   // whatever is typed so far still counts
     $('#q-input').oninput = onTyping;
     nextCard();
   }
 
+  // A card is one kana, or (v0.14) a word that contains the kana the scheduler picked.
+  // The scheduler still decides which kana is due; the word is just the "vehicle" for it.
   function nextCard() {
     clearTimeout(quiz.timer);
     clearTimeout(quiz.maybeTimer);
     const rng = Math.random;
     const id = S.pick(quiz.pool, store.stats, store.turn, quiz.recent, rng);
-    quiz.current = id;
     quiz.recent.push(id);
     if (quiz.recent.length > 5) quiz.recent.shift();
+    const word = quiz.words.length ? S.pickWord(quiz.words, id, store.stats, quiz.recentWords, rng) : null;
+    if (word) { quiz.recentWords.push(word.text); if (quiz.recentWords.length > 8) quiz.recentWords.shift(); }
+    const items = word ? word.ids.map(k => BY_ID[k]) : [BY_ID[id]];
+    quiz.card = { items, word };
     quiz.phase = 'ask';
     $('#q-card').className = 'quiz-card';
-    $('#q-kana').textContent = BY_ID[id].kana;
+    const box = $('#q-box');
+    box.className = 'q-kana' + (word ? ' word' : '');
+    box.style.setProperty('--n', items.length);
+    $('#q-kana').innerHTML = items.map(i => `<span class="q-ch">${i.kana}</span>`).join('');
     // Font for this card: textbook, or (with font variety on) a random print/handwriting/brush font.
-    quiz.font = Fonts.pickFont(store.settings.fonts || 'some', quiz.font && quiz.font.family, undefined, !!VARIANTS[BY_ID[id].kana]);
+    quiz.font = Fonts.pickFont(store.settings.fonts || 'some', quiz.font && quiz.font.family, undefined, items.some(i => VARIANTS[i.kana]));
     $('#q-kana').style.fontFamily = Fonts.css(quiz.font);
     $('#q-kana').style.transform = Fonts.wobble(quiz.font);
     $('#q-font').textContent = '';
@@ -482,8 +514,20 @@
     const input = $('#q-input');
     input.value = '';
     input.readOnly = false;
+    input.placeholder = word ? 'Type the whole word…' : 'Type the reading…';
     input.focus();
+    markProgress(null);
     quiz.shownAt = Date.now();
+  }
+
+  // Colour each kana of a word as soon as it's judged, and underline the one you're typing now.
+  function markProgress(r) {
+    const chars = $('#q-kana').querySelectorAll('.q-ch');
+    chars.forEach((el, i) => {
+      const res = r && r.results[i];
+      el.className = 'q-ch' + (res === 'right' ? ' ok' : res === 'wrong' ? ' bad' : '') +
+        (chars.length > 1 && (r ? r.at : 0) === i && quiz.phase === 'ask' ? ' cur' : '');
+    });
   }
 
   // Checked after every keystroke, so there's no need to press Check.
@@ -491,54 +535,67 @@
     if (quiz.phase !== 'ask') return;
     clearTimeout(quiz.maybeTimer);
     const typed = $('#q-input').value;
-    const verdict = S.judgeTyping(BY_ID[quiz.current], typed, ALL_READINGS);
-    if (verdict === 'right' || verdict === 'wrong') answer(typed);
-    else if (verdict === 'maybe') quiz.maybeTimer = setTimeout(() => answer(typed), MAYBE_WAIT);
+    const r = S.judgeWord(quiz.card.items, typed, ALL_READINGS);
+    markProgress(r);
+    if (r.state === 'done') answer(typed);
+    else if (r.state === 'maybe') quiz.maybeTimer = setTimeout(() => answer(typed), MAYBE_WAIT);
   }
 
   function answer(typed) {
     if (quiz.phase !== 'ask') return;
     clearTimeout(quiz.maybeTimer);
     $('#q-input').readOnly = true;   // letters typed during the green pause shouldn't spill into the next card
-    const item = BY_ID[quiz.current];
-    const ok = S.isCorrect(item, typed);
-    store.stats[item.id] = S.record(store.stats[item.id], ok, store.turn, quiz.pool.length, Math.random);
-    store.turn += 1;
+    const card = quiz.card;
+    const { items, word } = card;
+    const r = S.finishWord(items, typed, ALL_READINGS);
+    // Stats per kana. A kana that appears twice (ここ) counts once: right only if both were right.
+    const okById = {};
+    items.forEach((it, i) => { okById[it.id] = okById[it.id] !== false && r.results[i] === 'right'; });
+    for (const [kid, ok] of Object.entries(okById)) {
+      store.stats[kid] = S.record(store.stats[kid], ok, store.turn, quiz.pool.length, Math.random);
+      if (!ok) quiz.missed[kid] = (quiz.missed[kid] || 0) + 1;
+    }
+    store.turn += 1;   // one turn per card, so "comes back after 3-5 cards" still means cards
     save();
     quiz.answered += 1;
-    $('#q-reveal').textContent = item.romaji;
+    quiz.phase = 'shown';
+    markProgress(r);
+    $('#q-reveal').innerHTML = word
+      ? `${word.romaji} <span class="q-nl">${esc(word.nl)}</span>`
+      : items[0].romaji;
     if (quiz.font !== Fonts.TEXTBOOK) $('#q-font').textContent = `${quiz.font.family} · ${quiz.font.kind}`;
-    if (ok) {
+    if (r.results.every(x => x === 'right')) {
       quiz.correct += 1;
       quiz.streak += 1;
       quiz.best = Math.max(quiz.best, quiz.streak);
       quiz.phase = 'right';
       $('#q-card').className = 'quiz-card right';
       updateScore();
-      // Move on after RIGHT_PAUSE, or, with sound on, once the voice has finished (plus a short breath).
+      // Move on after a short pause, or, with sound on, once the voice has finished (plus a short breath).
+      const pause = word ? WORD_PAUSE : RIGHT_PAUSE;
       const started = Date.now();
-      const id = item.id;
-      const next = () => { if (quiz && quiz.phase === 'right' && quiz.current === id) nextCard(); };
-      const speaking = say(item, () => {
-        if (!quiz || quiz.phase !== 'right' || quiz.current !== id) return;
+      const next = () => { if (quiz && quiz.phase === 'right' && quiz.card === card) nextCard(); };
+      const speaking = say(card, () => {
+        if (!quiz || quiz.phase !== 'right' || quiz.card !== card) return;
         clearTimeout(quiz.timer);
-        quiz.timer = setTimeout(next, Math.max(AFTER_VOICE, RIGHT_PAUSE - (Date.now() - started)));
+        quiz.timer = setTimeout(next, Math.max(AFTER_VOICE, pause - (Date.now() - started)));
       });
-      quiz.timer = setTimeout(next, speaking ? VOICE_MAX : RIGHT_PAUSE);
+      quiz.timer = setTimeout(next, speaking ? (word ? WORD_VOICE_MAX : VOICE_MAX) : pause);
     } else {
       quiz.streak = 0;
-      quiz.missed[item.id] = (quiz.missed[item.id] || 0) + 1;
       quiz.phase = 'wrong';
       $('#q-card').className = 'quiz-card wrong';
       updateScore();
-      showStudy(item, typed);
-      say(item);
+      quiz.result = r;
+      showStudy();
+      say(card);
     }
   }
 
   // ---------- sound ----------
   const soundOn = () => store.settings.sound !== false && Voice.available();
-  function say(item, onEnd) { return soundOn() && Voice.speak(item.kana, onEnd); }
+  const speakCard = (card, onEnd) => card.word ? Voice.speak(card.word.text, onEnd, true) : Voice.speak(card.items[0].kana, onEnd);
+  function say(card, onEnd) { return soundOn() && speakCard(card, onEnd); }
   function updateSoundButton() {
     const b = $('#q-sound');
     if (!b) return;
@@ -562,11 +619,11 @@
     $('#q-streak').textContent = quiz.streak >= 3 ? `🔥 ${quiz.streak}` : '';
   }
 
-  // After a wrong answer: show the mnemonic and wait for "Got it".
-  function showStudy(item, typed) {
-    const t = S.normalise(typed);
+  // Study block for one missed kana: font comparison, your mnemonic, and the kana you typed instead.
+  // inWord: part of a word card, so it gets its own little heading.
+  function kanaStudy(item, part, inWord) {
     // Did they type the reading of another kana (in the same script)? Then show that one too.
-    const mixed = t ? ITEMS.find(i => i.script === item.script && i !== item && S.isCorrect(i, t)) : null;
+    const mixed = part ? ITEMS.find(i => i.script === item.script && i !== item && S.isCorrect(i, part)) : null;
     const mine = chosen(item);
 
     const mnBlock = mine
@@ -583,26 +640,50 @@
       </div>`;
     })() : '';
 
-    $('#q-study').innerHTML = `
-      <div class="study-head">It's <b>${item.romaji}</b>${t ? `, not “${esc(typed.trim())}”` : ''}.
-        <button class="btn btn-ghost say" id="q-say" title="Hear it again" ${Voice.available() ? '' : 'hidden'}>🔊 Hear it</button></div>
+    return `<div class="kana-study">
+      ${inWord ? `<div class="study-sub"><span class="k">${item.kana}</span> = <b>${item.romaji}</b>${part ? `, not “${esc(part)}”` : ''}</div>` : ''}
       ${VARIANTS[item.kana] ? variantBox(item, quiz.font) : quiz.font !== Fonts.TEXTBOOK ? `<div class="textbook-compare">
         <span class="k" style='font-family:${Fonts.css(quiz.font)}'>${item.kana}</span><span class="arrow-eq">=</span><span class="k">${item.kana}</span>
         <span class="muted small">Same character, in the textbook shape your mnemonic describes.</span></div>` : ''}
       ${mnBlock}
       ${other}
       ${mine ? `<details class="other-mn"><summary>Pick a different mnemonic</summary>${pickList(item)}</details>` : ''}
+    </div>`;
+  }
+
+  // After a wrong answer: show the mnemonic(s) and wait for "Got it".
+  function showStudy() {
+    const { items, word } = quiz.card;
+    const r = quiz.result;
+    // Each missed kana once, with what you typed for it the first time.
+    const missed = [];
+    items.forEach((it, i) => { if (r.results[i] === 'wrong' && !missed.some(m => m.item === it)) missed.push({ item: it, part: r.parts[i] }); });
+
+    const sayBtn = `<button class="btn btn-ghost say" id="q-say" title="Hear it again" ${Voice.available() ? '' : 'hidden'}>🔊 Hear it</button>`;
+    let head;
+    if (word) {
+      head = `<div class="study-head">It's <b>${word.romaji}</b> <span class="q-nl">${esc(word.nl)}</span>${sayBtn}</div>
+        <div class="word-break">${items.map((it, i) => `<div class="wb ${r.results[i] === 'right' ? 'ok' : 'bad'}">
+          <span class="k">${it.kana}</span><b>${it.romaji}</b><span class="small">${r.results[i] === 'right' ? '✓' : r.parts[i] ? `“${esc(r.parts[i])}”` : '–'}</span></div>`).join('')}</div>`;
+    } else {
+      const part = missed[0].part;
+      head = `<div class="study-head">It's <b>${items[0].romaji}</b>${part ? `, not “${esc(part)}”` : ''}.${sayBtn}</div>`;
+    }
+
+    $('#q-study').innerHTML = `
+      ${head}
+      ${missed.map(m => kanaStudy(m.item, m.part, !!word)).join('')}
       <button class="btn btn-primary" id="q-ok" disabled>Got it →</button>
     `;
-    $('#q-say').onclick = () => Voice.speak(item.kana);   // works even when auto-sound is muted
+    $('#q-say').onclick = () => speakCard(quiz.card);   // works even when auto-sound is muted
     $('#q-study').hidden = false;
     $('#q-form').hidden = true;
     $('#q-hint').hidden = true;
     $('#q-study').querySelectorAll('[data-qpick]').forEach(b => {
       b.onclick = () => {
-        setPickIndex(item, Number(b.dataset.qpick));
+        setPickIndex(BY_ID[b.dataset.kid], Number(b.dataset.qpick));
         save();
-        showStudy(item, typed);
+        showStudy();
         enableOk(0);
       };
     });
@@ -619,7 +700,7 @@
   function pickList(item) {
     const pick = store.picks[item.id];
     return `<div class="mnemonics compact ${hasPics(item) ? 'cols' : ''}">${item.mnemonics.map((m, i) => `
-      <button class="mn ${pick === i ? 'picked' : ''}" data-qpick="${i}">${pic(item, i)}${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span></button>`).join('')}
+      <button class="mn ${pick === i ? 'picked' : ''}" data-qpick="${i}" data-kid="${item.id}">${pic(item, i)}${langPill(m.lang)}<span class="mn-text">${esc(m.text)}</span><span class="check">✓</span></button>`).join('')}
     </div>`;
   }
 
