@@ -61,7 +61,9 @@
       if (pk && typeof pk.text === 'string' && pk.text.trim()) {
         if (pk.own) { store.custom[id] = pk.text; store.picks[id] = 3; sum.own++; }
         else {
-          const idx = item.mnemonics.findIndex(m => m.text === pk.text);
+          let idx = item.mnemonics.findIndex(m => m.text === pk.text);
+          const renamed = ((typeof window !== 'undefined' && window.KANA_MNEMONIC_RENAMES) || {})[pk.text];
+          if (idx < 0 && renamed) idx = item.mnemonics.findIndex(m => m.text === renamed);   // rewritten since
           if (idx >= 0) { store.picks[id] = idx; sum.picks++; }
           else {
             // That mnemonic was changed in this version: keep it as your own.

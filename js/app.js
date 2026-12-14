@@ -1,7 +1,7 @@
 // The page: home (quiz setup), learn section (pick mnemonics), quiz and summary.
 // Everything is stored in this browser's localStorage (no account, no server).
 (function () {
-  const VERSION = 'v0.11';
+  const VERSION = 'v0.12';
   const D = window.KANA_DATA;
   const ROWS = window.KANA_ROWS;
   const S = window.Scheduler;
@@ -73,8 +73,10 @@
         store.pickText[item.id] = text;
       }
       if (item.mnemonics[p] && item.mnemonics[p].text === text) continue;
-      const idx = item.mnemonics.findIndex(m => m.text === text);
-      if (idx >= 0) store.picks[item.id] = idx;
+      let idx = item.mnemonics.findIndex(m => m.text === text);
+      const renamed = (window.KANA_MNEMONIC_RENAMES || {})[text];   // a mnemonic that was rewritten
+      if (idx < 0 && renamed) idx = item.mnemonics.findIndex(m => m.text === renamed);
+      if (idx >= 0) { store.picks[item.id] = idx; store.pickText[item.id] = item.mnemonics[idx].text; }
       else if (!(store.custom[item.id] || '').trim()) { store.custom[item.id] = text; store.picks[item.id] = 3; }
       else { store.picks[item.id] = 3; }
     }

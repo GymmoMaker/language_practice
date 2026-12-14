@@ -52,6 +52,28 @@ const window_kata = k => k.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(
   check(await page.locator('#screen-learn .cell.picked').count() === 3, 'three cells marked picked');
   await shot('3-grid');
 
+  // a saved pick on an old り mnemonic follows the rewrite (and doesn't become an "own" one)
+  {
+    const oldText = 'Twee rietstengels, de rechter langer: RIEt → ri.';
+    await page.evaluate(t => {
+      const s = JSON.parse(localStorage.getItem('kana-practice-v1'));
+      s.picks['り'] = 0; s.pickText['り'] = t; delete s.custom['り'];
+      localStorage.setItem('kana-practice-v1', JSON.stringify(s));
+    }, oldText);
+    await page.goto(url + '#kana/' + encodeURIComponent('り'));
+    await page.reload();
+    await page.waitForTimeout(200);
+    check(await page.locator('.mn.picked[data-pick="0"]').count() === 1, 'り pick moved to the rewritten reed mnemonic');
+    check((await page.inputValue('#custom')) === '', 'old り text did not become an own mnemonic');
+    if (shots) await page.screenshot({ path: path.join(shots, '15-ri-card.png'), fullPage: true });
+    await page.evaluate(() => {   // leave no trace for the tests below
+      const s = JSON.parse(localStorage.getItem('kana-practice-v1'));
+      delete s.picks['り']; delete s.pickText['り'];
+      localStorage.setItem('kana-practice-v1', JSON.stringify(s));
+    });
+    await page.reload();
+  }
+
   // two forms (print vs handwriting)
   await page.goto(url + '#learn/hiragana');
   await page.waitForTimeout(150);

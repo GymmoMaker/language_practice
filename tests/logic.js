@@ -168,6 +168,22 @@ test('backup: a pick whose text changed in a new version becomes an own mnemonic
   assert.strictEqual(b.picks['か'], 3); assert.strictEqual(b.custom['か'], appItems.find(i => i.id === 'か').mnemonics[0].text);
   assert.strictEqual(sum.movedToOwn, 1);
 });
+test('backup: a pick on a rewritten mnemonic follows the rewrite (り, v0.12)', () => {
+  const R = global.window.KANA_MNEMONIC_RENAMES;
+  const old = 'Twee riemen (roeispanen) naast een bootje, de rechter langer. RIEm → ri.';
+  assert.ok(R[old], 'rename listed');
+  const ri = appItems.find(i => i.id === 'り');
+  const file = { format: B.FORMAT, formatVersion: 1, kana: { 'り': { picked: { text: old } } } };
+  const b = freshStore(); const sum = B.applyImport(b, file, appItems, known);
+  assert.strictEqual(b.picks['り'], ri.mnemonics.findIndex(m => m.text === R[old]));
+  assert.strictEqual(sum.movedToOwn, 0);
+});
+test('every rename points at a mnemonic that exists', () => {
+  const all = new Set(appItems.flatMap(i => i.mnemonics.map(m => m.text)));
+  for (const [from, to] of Object.entries(global.window.KANA_MNEMONIC_RENAMES)) {
+    assert.ok(all.has(to), 'missing: ' + to); assert.ok(!all.has(from), 'old text still present: ' + from);
+  }
+});
 test('backup: reordered mnemonics are found by text', () => {
   const a = freshStore(); a.picks['き'] = 2;
   const file = B.buildExport(a, appItems, 'v0.2');

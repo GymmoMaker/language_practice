@@ -583,14 +583,15 @@
   // ===== り ri =====
   I['り0'] = `
     <rect x="150" y="20" width="60" height="150" rx="30" fill="${C.brown}"/><rect x="510" y="40" width="60" height="150" rx="30" fill="${C.brown}"/>
+    ${motion(780, 640, 110, 20, 3, C.gray)}${label(880, 590, 'wind', C.gray, 50)}
     ${line('M-40 980 q60 -40 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0', C.blue, 12)}`;
   I['り1'] = `
     <text x="40" y="820" font-size="760" font-style="italic" font-family="Georgia, serif" fill="${C.blue}" opacity=".18">ri</text>|||
     ${label(820, 140, 'ri', C.blue, 90)}`;
-  I['り2'] = `
-    <path d="M260 560 L700 560 L640 700 L320 700Z" fill="${C.brown}" opacity=".6" stroke="#2b2622" stroke-width="6"/>|||
-    ${line('M-40 760 q60 -40 120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0 t120 0', C.blue, 10)}`;
-
+I['り2'] = `
+    ${line('M230 110 L225 640', C.sky, 150)}${line('M240 430 Q370 130 580 145 Q770 190 750 560 Q700 850 330 915', C.sky, 150)}
+    ${line('M60 980 l20 -60 M100 980 l0 -70 M140 980 l-20 -60', C.green, 10)}${line('M860 900 l20 -60 M900 900 l0 -70 M940 900 l-20 -60', C.green, 10)}|||
+    ${label(420, 640, 'beekje', C.blue, 56)}${label(890, 330, 'rivier', C.blue, 56)}`;
   // ===== る ru =====
   I['る0'] = `
     ${line('M200 1000 L200 760 M760 1000 L760 860 M940 1000 L940 600', C.gray, 10)}

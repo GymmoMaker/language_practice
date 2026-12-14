@@ -229,9 +229,9 @@ window.KANA_DATA = {
         "nl:Lijkt op ち (chi), maar met alleen een streepje in plaats van een dwarsbalk: een rapper die achteroverleunt. RApper → ra.",
       ]],
       ["り", "ri", [], [
-        "nl:Twee rietstengels, de rechter langer: RIEt → ri.",
+        "nl:Riet aan de waterkant: links een kort sprietje, rechts een lange stengel die onderaan omzwiept in de wind. Los of onderaan aan elkaar gegroeid, het blijft riet. RIEt → ri.",
         "nl:Het lijkt op 'ri' in vlug handschrift. → ri.",
-        "nl:Twee riemen (roeispanen) naast een bootje, de rechter langer. RIEm → ri.",
+        "nl:Een rivier van bovenaf: links een kort beekje dat uitmondt in de lange rivier rechts, die onderaan wegbuigt. Met een gaatje of al samengestroomd, het blijft een rivier. RIvier → ri.",
       ]],
       ["る", "ru", [], [
         "nl:Een roetsjbaan met een looping onderaan: ROETSJbaan → ru (klinkt als \"roe\").",
@@ -536,4 +536,12 @@ window.KANA_VARIANTS = {
   'り': 'Gedrukt zijn de twee strepen vaak één doorlopende lijn. Met de hand zijn het twee losse strepen, de rechter langer.',
   'そ': 'Gedrukt is het één zigzag-streep. Met de hand schrijven veel mensen bovenaan een los streepje, en dan de zigzag. Allebei goed.',
   'ふ': 'Gedrukt zitten het bovenste streepje en de middelste haak vaak aan elkaar vast. Met de hand zijn het vier losse streepjes.',
+};
+
+// Rewritten mnemonics: old text → new text. A saved pick on the old text moves to the new one
+// (instead of becoming an "own" mnemonic). Also used when loading older backup files.
+window.KANA_MNEMONIC_RENAMES = {
+  // v0.12: り's mnemonics now work for both the handwritten form (two strokes) and print (joined)
+  'Twee rietstengels, de rechter langer: RIEt → ri.': 'Riet aan de waterkant: links een kort sprietje, rechts een lange stengel die onderaan omzwiept in de wind. Los of onderaan aan elkaar gegroeid, het blijft riet. RIEt → ri.',
+  'Twee riemen (roeispanen) naast een bootje, de rechter langer. RIEm → ri.': 'Een rivier van bovenaf: links een kort beekje dat uitmondt in de lange rivier rechts, die onderaan wegbuigt. Met een gaatje of al samengestroomd, het blijft een rivier. RIvier → ri.',
 };
